@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mohamed Alaa — Flutter developer</title>
+<meta name="description" content="Mohamed Alaa, Flutter developer in Cairo: apps, the Dart packages behind them, VIBE the music player, Kayan the Arabic AI agent, six MIT packages on pub.dev.">
+<meta name="theme-color" content="#f1efe7">
+<meta property="og:title" content="Mohamed Alaa — Flutter developer">
+<meta property="og:description" content="Flutter apps and the Dart packages behind them. VIBE, a music player coming soon. Kayan, its Arabic AI agent. Six MIT packages on pub.dev.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Instrument+Sans:ital,wght@0,400..700;1,400..600&family=JetBrains+Mono:wght@400;500;600&family=Permanent+Marker&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Mohamed Alaa",
+  "jobTitle": "Flutter developer",
+  "address": { "@type": "PostalAddress", "addressLocality": "Cairo", "addressCountry": "EG" },
+  "knowsAbout": ["Flutter", "Dart", "Clean Architecture", "Bloc", "Linux desktop", "Audio DSP"],
+  "sameAs": ["https://github.com/MRJ-dev6", "https://x.com/MR_J_Mo"]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <a class="logo" href="#top" aria-label="Mohamed Alaa, home">
+    <svg viewBox="0 0 40 26" aria-hidden="true">
+      <path d="M3.2 22.4 L2.4 5.2 L9.8 15.6 L15.6 4.6 L16.6 22.8" />
+      <path d="M20.4 22.6 L26.6 4.4 L32.8 22.4 M23.1 16.4 L30.4 16.1" />
+    </svg>
+  </a>
+
+  <nav class="pill" aria-label="Sections">
+    <a href="#packages">packages</a>
+    <a href="#work">work</a>
+    <a href="#about">about</a>
+    <a href="#contact">contact</a>
+  </nav>
+
+  <p class="clock"><span class="dot" aria-hidden="true"></span><span id="clock">--:--</span><span class="clock-city">Cairo</span></p>
+</header>
+
+<main id="main">
+
+  <section class="hero" id="top">
+    <div class="hero-left">
+      <p class="hand eyebrow">flutter developer · cairo, egypt</p>
+      <h1>Mohamed<br>Alaa</h1>
+      <p class="typer mono" aria-live="off">
+        <span id="typed"></span><span class="caret" aria-hidden="true"></span>
+      </p>
+
+      <div class="note">
+        <p class="note-title">Hi, I'm Mohamed.</p>
+        <ul>
+          <li>a Flutter developer in Cairo</li>
+          <li>I'm building VIBE, a music player</li>
+          <li>six MIT packages on pub.dev</li>
+        </ul>
+      </div>
+
+      <div class="actions">
+        <a class="btn btn-primary" href="#packages">See the packages</a>
+        <a class="btn" href="https://github.com/MRJ-dev6" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <span class="ring"></span>
+      <span class="blob"></span>
+
+      <div class="terminal">
+        <div class="terminal-bar"><i></i><i></i><i></i></div>
+        <div class="terminal-body mono">
+          <p class="cmd"><span class="prompt">$</span> flutter pub add vibe_analysis vibe_ipc vibe_limiter</p>
+          <p class="out" data-step="1">+ vibe_analysis 0.1.1</p>
+          <p class="out" data-step="2">+ vibe_ipc 0.1.1</p>
+          <p class="out" data-step="3">+ vibe_limiter 0.1.0</p>
+          <p class="ok" data-step="4">Got dependencies!</p>
+        </div>
+      </div>
+
+      <span class="chip" style="--x: 3%;  --y: 5%;  --r: -8deg">Flutter</span>
+      <span class="chip" style="--x: 77%; --y: 1%;  --r: 6deg">Dart</span>
+      <span class="chip" style="--x: 88%; --y: 42%; --r: -5deg">Linux</span>
+      <span class="chip" style="--x: 0%;  --y: 72%; --r: 7deg">Cubit</span>
+      <span class="chip" style="--x: 63%; --y: 93%; --r: -4deg">Audio DSP</span>
+      <span class="chip" style="--x: 13%; --y: 95%; --r: 5deg">Arabic UI</span>
+
+      <p class="hand scribble">drag these
+        <svg viewBox="0 0 60 26" aria-hidden="true">
+          <path d="M2 4 C 14 20, 30 22, 52 14" />
+          <path d="M45 8 L 53 14 L 44 18" />
+        </svg>
+      </p>
+    </div>
+  </section>
+
+  <section class="section" id="packages">
+    <div class="section-head">
+      <p class="label mono">01 / packages — six of them</p>
+      <h2 class="hand-h">Six packages, pulled out of VIBE</h2>
+      <p class="sub">Each one is standalone: its own README, tests and example. I needed them for the player, then published them under MIT so nobody has to write them again.</p>
+    </div>
+
+    <div class="stack">
+      <a class="pkg-card" href="https://pub.dev/packages/vibe_analysis" target="_blank" rel="noopener">
+        <span class="tape" aria-hidden="true"></span>
+        <div class="pkg-top"><h3 class="mono">vibe_analysis</h3><span class="stamp">0.1.1</span></div>
+        <p>Audio analysis in pure Dart: tempo in BPM, musical key, energy, timbre, a rough mood, and a similarity score between two tracks. No native code.</p>
+        <ul class="tags"><li>pure dart</li><li>dsp</li><li>all platforms</li></ul>
+        <span class="go mono">pub.dev ↗</span>
+      </a>
+
+      <a class="pkg-card" href="https://pub.dev/packages/vibe_ipc" target="_blank" rel="noopener">
+        <span class="tape" aria-hidden="true"></span>
+        <div class="pkg-top"><h3 class="mono">vibe_ipc</h3><span class="stamp">0.1.1</span></div>
+        <p>Single-instance local IPC for Dart desktop apps: a Unix socket, schema-checked requests, retry-safe ids, a ready ack, and a launcher that starts the app if it is closed.</p>
+        <ul class="tags"><li>unix socket</li><li>single instance</li></ul>
+        <span class="go mono">pub.dev ↗</span>
+      </a>
+
+      <a class="pkg-card" href="https://pub.dev/packages/vibe_limiter" target="_blank" rel="noopener">
+        <span class="tape" aria-hidden="true"></span>
+        <div class="pkg-top"><h3 class="mono">vibe_limiter</h3><span class="stamp">0.1.0</span></div>
+        <p>Keeps background work polite: a weighted LRU cache, a bounded priority queue that never queues a key twice, and a governor that decides how many workers may run now.</p>
+        <ul class="tags"><li>pure dart</li><li>no dependencies</li></ul>
+        <span class="go mono">pub.dev ↗</span>
+      </a>
+
+      <a class="pkg-card" href="https://pub.dev/packages/vibe_large_file_downloader" target="_blank" rel="noopener">
+        <span class="tape" aria-hidden="true"></span>
+        <div class="pkg-top"><h3 class="mono">vibe_large_file_downloader</h3><span class="stamp">0.1.1</span></div>
+        <p>Streams large files to disk in chunks and resumes with a Range request. The file gets its real name only after the size and checksum match; a wrong hash deletes the partial.</p>
+        <ul class="tags"><li>resumable</li><li>sha-256</li></ul>
+        <span class="go mono">pub.dev ↗</span>
+      </a>
+
+      <a class="pkg-card" href="https://pub.dev/packages/vibe_desktop_shortcut" target="_blank" rel="noopener">
+        <span class="tape" aria-hidden="true"></span>
+        <div class="pkg-top"><h3 class="mono">vibe_desktop_shortcut</h3><span class="stamp">0.1.1</span></div>
+        <p>Registers a system-wide shortcut with the Linux desktop itself, so no background process sits around holding a key. Checks for conflicts and reads the setting back.</p>
+        <ul class="tags"><li>linux</li><li>kde · gnome · hyprland</li></ul>
+        <span class="go mono">pub.dev ↗</span>
+      </a>
+
+      <a class="pkg-card" href="https://pub.dev/packages/vibe_chat_markdown" target="_blank" rel="noopener">
+        <span class="tape" aria-hidden="true"></span>
+        <div class="pkg-top"><h3 class="mono">vibe_chat_markdown</h3><span class="stamp">0.1.0</span></div>
+        <p>A safe Markdown reader for chat and AI replies: plain data blocks instead of widgets, plus helpers for text that mixes Arabic and English in one sentence.</p>
+        <ul class="tags"><li>pure dart</li><li>rtl + ltr</li></ul>
+        <span class="go mono">pub.dev ↗</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="section" id="work">
+    <div class="section-head">
+      <p class="label mono">02 / work</p>
+      <h2 class="hand-h">What I'm building</h2>
+    </div>
+
+    <article class="project">
+      <span class="tape tape-dark" aria-hidden="true"></span>
+      <div class="proj-head">
+        <h3>VIBE</h3>
+        <span class="badge-soon">Coming soon</span>
+        <span class="plat">All platforms</span>
+      </div>
+      <p class="proj-lede">A music player written in Flutter. It reads your own files, learns how they sound, and keeps the library work out of the way while the music plays. Not released yet.</p>
+
+      <ul class="feat-grid">
+        <li class="feat">
+          <h4>Library</h4>
+          <p>Point it at your music folders and keep everything in one place.</p>
+        </li>
+        <li class="feat">
+          <h4>Playlists</h4>
+          <p>Build playlists and keep them between sessions.</p>
+        </li>
+        <li class="feat">
+          <h4>Lyrics</h4>
+          <p>Lyrics for the playing track, inside the player.</p>
+        </li>
+        <li class="feat">
+          <h4>Insights</h4>
+          <p>Tempo, key, energy and mood, read from the audio itself. No online service, no account.</p>
+        </li>
+        <li class="feat">
+          <h4>Song analysis</h4>
+          <p>A report for each track: tempo, key, energy and mood, worked out from the audio on your own machine.</p>
+        </li>
+        <li class="feat">
+          <h4>Similar songs</h4>
+          <p>Pick a track and get the ones closest to it by sound, from the same analysis.</p>
+        </li>
+        <li class="feat">
+          <h4>Smart Queue</h4>
+          <p>Picks the next tracks by itself from the audio analysis: tempo and key compatibility, energy, similarity, plus artist variety and your play history. Pin or exclude a pick, regenerate it, or skip it.</p>
+        </li>
+        <li class="feat">
+          <h4>Smart playlists</h4>
+          <p>Rule-based playlists. The rules can use the analysis fields (BPM, energy, key) and listening rules such as the last N days.</p>
+        </li>
+        <li class="feat">
+          <h4>Theme Studio</h4>
+          <p>Change how the player looks and keep the result.</p>
+        </li>
+        <li class="feat">
+          <h4>Visualizers</h4>
+          <p>Several visualizer styles over the playing track.</p>
+        </li>
+        <li class="feat">
+          <h4>Quick Access</h4>
+          <p>One keyboard shortcut from anywhere on the desktop. Registered with KDE Plasma, GNOME or Hyprland, and it checks the keys are free first.</p>
+        </li>
+        <li class="feat">
+          <h4>MPRIS controls</h4>
+          <p>Works with the desktop's own media keys and media panel.</p>
+        </li>
+        <li class="feat">
+          <h4>Library health</h4>
+          <p>A read-only scan that counts five kinds of problem: missing files, unreadable files, incomplete tags, no artwork and metadata mismatches. Counts and examples, and it never deletes or edits anything.</p>
+        </li>
+        <li class="feat">
+          <h4>Add-on downloads</h4>
+          <p>Large helper files resume after a drop and are checked against their checksum before they are used.</p>
+        </li>
+        <li class="feat">
+          <h4>Arabic and English</h4>
+          <p>The interface works in both, with right-to-left where it belongs.</p>
+        </li>
+        <li class="feat">
+          <h4><a class="feat-link" href="#kayan">Kayan</a></h4>
+          <p>The assistant built into the player. Ask in Arabic or English. More on it below.</p>
+        </li>
+      </ul>
+
+      <div class="proj-foot">
+        <ul class="tags"><li>flutter</li><li>dart</li><li>bloc + cubit</li><li>clean architecture</li></ul>
+        <p class="note-line">Coming to all platforms. Not released yet.</p>
+      </div>
+    </article>
+
+    <article class="project kayan-panel" id="kayan">
+      <span class="tape tape-dark" aria-hidden="true"></span>
+      <div class="proj-head">
+        <h3>Kayan <span class="arabic" lang="ar" dir="rtl">كيان</span></h3>
+        <span class="badge-soon">Coming soon</span>
+      </div>
+      <p class="proj-lede">An agent built into the player, not bolted on. Ask in Egyptian Arabic or English and it plays, queues, finds similar tracks and searches the library. Text only: it answers in writing, it does not speak.</p>
+
+      <div class="chat" aria-hidden="true">
+        <p class="bubble me" lang="ar" dir="rtl">شغليهم</p>
+        <p class="bubble k">شغّلتلك ١٢ أغنية قريبة من اللي سمعتها. <span class="en">Playing 12 similar tracks.</span></p>
+      </div>
+
+      <ul class="feat-grid">
+        <li class="feat">
+          <h4>Arabic and English</h4>
+          <p>Ask in Egyptian Arabic or English. Direction is decided per paragraph, so an English song title inside an Arabic sentence keeps its order.</p>
+        </li>
+        <li class="feat">
+          <h4>Plays what you ask</h4>
+          <p>It plays, queues and searches your library from a sentence.</p>
+        </li>
+        <li class="feat">
+          <h4>Remembers the last list</h4>
+          <p>It keeps the last list it showed you, so "play them" plays that list again.</p>
+        </li>
+        <li class="feat">
+          <h4>Similar songs</h4>
+          <p>Ask for tracks like the one playing and it finds them from the audio analysis.</p>
+        </li>
+        <li class="feat">
+          <h4>Real formatting</h4>
+          <p>Replies come back as headings, lists, tables and code, never raw Markdown markers.</p>
+        </li>
+        <li class="feat">
+          <h4>Text in, text out</h4>
+          <p>Type a request, or dictate it: the microphone is optional, and speech is turned into text on your device with an optional Whisper add-on and put in the chat box for you to check. Replies are always text, never speech.</p>
+        </li>
+        <li class="feat">
+          <h4>Local model, with a fallback</h4>
+          <p>It runs on your machine. The add-ons are a small intent model made for VIBE, or Qwen2.5 at 1.5B or 0.5B. A built-in rules engine answers first and is the fallback.</p>
+        </li>
+        <li class="feat">
+          <h4>Proactive messages</h4>
+          <p>It greets you once per launch and now and then adds a note about your listening. One setting turns it off.</p>
+        </li>
+        <li class="feat">
+          <h4>Library care</h4>
+          <p>Health scan, duplicates, missing tags, unplayed music and organise suggestions. Each one shows a preview and asks before it changes anything.</p>
+        </li>
+        <li class="feat">
+          <h4>Questions about your listening</h4>
+          <p>Top artists, what you played recently, how your taste is moving, or why a track is in the queue.</p>
+        </li>
+      </ul>
+
+      <div class="proj-foot">
+        <ul class="tags"><li>arabic nlu</li><li>local model</li><li>markdown + bidi</li><li>local-first</li></ul>
+        <p class="note-line">Ships inside VIBE. Not released yet.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="section about" id="about">
+    <div class="section-head">
+      <p class="label mono">03 / about</p>
+      <h2 class="hand-h">How I work</h2>
+    </div>
+
+    <div class="about-grid">
+      <div class="about-copy">
+        <p>I'm a Flutter developer in Cairo. I like structure: each feature in its own folder, state in Cubits, and a script that fails when someone breaks the layers.</p>
+        <p>VIBE started as a desktop player and became the place where I solved the hard parts of audio in Dart: estimating tempo and key from raw samples, talking to a running instance over one socket, keeping a library scan away from playback. Those solutions are the six packages above.</p>
+      </div>
+
+      <div class="about-side">
+        <div class="sticky">
+          <p>Build the player. Then publish the pieces that were hard.</p>
+        </div>
+        <div class="techstack">
+          <p class="stack-label">languages</p>
+          <ul class="tags tech-tags"><li>HTML</li><li>CSS</li><li>Python</li><li>C++</li><li>Dart</li></ul>
+          <p class="stack-label">frameworks and tools</p>
+          <ul class="tags tech-tags"><li>Flutter</li><li>Hive</li><li>SQLite</li><li>Firebase</li><li>Supabase</li></ul>
+        </div>
+        <ul class="facts">
+          <li><span>based in</span>Cairo, Egypt</li>
+          <li><span>structure</span>Clean Architecture · Cubit</li>
+          <li><span>open source</span>6 packages, MIT</li>
+          <li><span>also</span>Linux, audio, Arabic UI</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section contact" id="contact">
+    <div class="section-head">
+      <p class="label mono">04 / contact</p>
+      <h2 class="hand-h">Find me via</h2>
+      <p class="sub">Open to Flutter work and to questions about any of the packages. Telegram or GitHub is the fastest way to reach me.</p>
+    </div>
+
+    <div class="contact-row">
+      <a class="round" href="https://github.com/MRJ-dev6" target="_blank" rel="noopener" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.9c-2.7.6-3.3-1.3-3.3-1.3-.4-1.1-1-1.4-1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.8.8.1-.6.4-1.1.6-1.3-2.1-.2-4.4-1.1-4.4-4.8 0-1.1.4-1.9 1-2.6-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.7 1a9.2 9.2 0 0 1 4.9 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.5 1 2.6 0 3.7-2.3 4.6-4.4 4.8.4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.5Z"/></svg>
+        <span>GitHub</span>
+      </a>
+      <a class="round" href="https://x.com/MR_J_Mo" target="_blank" rel="noopener" aria-label="X">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h4.6l5 6.6L18.3 3H21l-6.7 8 7 10h-4.6l-5.3-7-5.6 7H3l7.1-8.6L3 3Z"/></svg>
+        <span>X</span>
+      </a>
+      <a class="round" href="https://t.me/ll_cdz" target="_blank" rel="noopener" aria-label="Telegram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 15.2 9.6 19c.4 0 .6-.2.8-.4l1.9-1.8 3.9 2.9c.7.4 1.2.2 1.4-.7l2.5-11.9c.2-.9-.3-1.3-1-1L3.9 11.4c-.9.3-.9.9-.2 1.1l3.9 1.2 9-5.7c.4-.3.8-.1.5.2l-7.3 6.9Z"/></svg>
+        <span>Telegram</span>
+      </a>
+      <a class="round" href="https://www.instagram.com/ll_cdz" target="_blank" rel="noopener" aria-label="Instagram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c-2.7 0-3 0-4.1.1-1 0-1.7.2-2.3.4-.6.3-1.1.6-1.6 1.1-.5.5-.8 1-1.1 1.6-.2.6-.4 1.3-.4 2.3-.1 1.1-.1 1.4-.1 4.1s0 3 .1 4.1c0 1 .2 1.7.4 2.3.3.6.6 1.1 1.1 1.6.5.5 1 .8 1.6 1.1.6.2 1.3.4 2.3.4 1.1.1 1.4.1 4.1.1s3 0 4.1-.1c1 0 1.7-.2 2.3-.4.6-.3 1.1-.6 1.6-1.1.5-.5.8-1 1.1-1.6.2-.6.4-1.3.4-2.3.1-1.1.1-1.4.1-4.1s0-3-.1-4.1c0-1-.2-1.7-.4-2.3-.3-.6-.6-1.1-1.1-1.6-.5-.5-1-.8-1.6-1.1-.6-.2-1.3-.4-2.3-.4-1.1-.1-1.4-.1-4.1-.1Zm0 1.8c2.7 0 2.9 0 4 .1.9 0 1.4.2 1.7.3.4.2.7.4 1 .7.3.3.5.6.7 1 .1.3.3.8.3 1.7.1 1.1.1 1.3.1 4s0 2.9-.1 4c0 .9-.2 1.4-.3 1.7-.2.4-.4.7-.7 1-.3.3-.6.5-1 .7-.3.1-.8.3-1.7.3-1.1.1-1.3.1-4 .1s-2.9 0-4-.1c-.9 0-1.4-.2-1.7-.3-.4-.2-.7-.4-1-.7-.3-.3-.5-.6-.7-1-.1-.3-.3-.8-.3-1.7-.1-1.1-.1-1.3-.1-4s0-2.9.1-4c0-.9.2-1.4.3-1.7.2-.4.4-.7.7-1 .3-.3.6-.5 1-.7.3-.1.8-.3 1.7-.3 1.1-.1 1.3-.1 4-.1Zm0 3.1a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 0 0 0-9.8Zm0 8.1a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Zm6.3-8.3a1.15 1.15 0 1 1-2.3 0 1.15 1.15 0 0 1 2.3 0Z"/></svg>
+        <span>Instagram</span>
+      </a>
+      <a class="round" href="https://github.com/MRJ-dev6/vibe_packages" target="_blank" rel="noopener" aria-label="Package source">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v3.2L12 8l-3-1.8V3Zm-4 6h3.2L10 12l-1.8 3H5v-6Zm14 0v6h-3.2L14 12l1.8-3H19ZM9 18h6v3H9v-3Zm3-8.4 1.6 2.4L12 14.4 10.4 12 12 9.6Z"/></svg>
+        <span>Packages</span>
+      </a>
+      <p class="hand hint">say hi — I answer</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p class="mono">© <span id="year">2026</span> Mohamed Alaa</p>
+  <p class="mono">plain html + css · no build step</p>
+</footer>
+
+<script src="script.js" defer></script>
+</body>
+</html>
