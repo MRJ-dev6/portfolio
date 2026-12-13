@@ -406,7 +406,7 @@
     var g = new THREE.Mesh(new THREE.PlaneGeometry(340, 340), lam(PAL.ground));
     g.rotation.x = -Math.PI / 2; root.add(g);
     // the two district blocks, and the street between them
-    plate(-30.6, -3.2, -15.0, 12.6);
+    plate(-25.0, -3.2, -15.0, 12.6);
     plate(2.6, 26.4, -8.6, 22.6);
     strip(-3.2, 2.6, -21.4, 28, 0.03, PAL.road);
     strip(-3.6, -3.2, -21.4, 28, 0.05, PAL.curb);
@@ -522,34 +522,34 @@
     strip(-70.0, 70.0, 40.0, 41.2, 0.032, PAL.waterLit);
 
     /* the railing, and the palms along it */
-    var posts = inst(new THREE.BoxGeometry(0.09, 0.9, 0.09), lam(0x1a2432), 38);
-    for (i = 0; i < 38; i++) place(posts, i, -33.4 + i * 1.7, 0.71, 27.7, 1, 1, 1, 0);
+    var posts = inst(new THREE.BoxGeometry(0.09, 0.9, 0.09), lam(0x1a2432), 33);
+    for (i = 0; i < 33; i++) place(posts, i, -23.6 + i * 1.7, 0.71, 27.7, 1, 1, 1, 0);
     posts.instanceMatrix.needsUpdate = true;
     root.add(posts);
-    put(root, new THREE.BoxGeometry(64.0, 0.08, 0.1), lam(0x1a2432), -2.1, 1.16, 27.7);
+    put(root, new THREE.BoxGeometry(55.0, 0.08, 0.1), lam(0x1a2432), 3.4, 1.16, 27.7);
 
     var trunk = inst(new THREE.CylinderGeometry(0.1, 0.14, 2.3, 5), lam(0x1a1f18), 12);
     var crown = inst(new THREE.ConeGeometry(0.95, 1.7, 6), lam(0x13221a), 12);
     for (i = 0; i < 12; i++) {
-      var px = -30 + i * 5.2, s = 0.85 + ((i * 29) % 5) / 9;
+      var px = -12 + i * 4.6, s = 0.85 + ((i * 29) % 5) / 9;
       place(trunk, i, px, 1.4, 26.9, s, s, s, 0);
       place(crown, i, px, 3.1 * s, 26.9, s, s, s, i);
     }
     trunk.instanceMatrix.needsUpdate = true; crown.instanceMatrix.needsUpdate = true;
     root.add(trunk); root.add(crown);
     var bench = inst(new THREE.BoxGeometry(1.15, 0.13, 0.36), lam(0x1d2733), 10);
-    for (i = 0; i < 10; i++) place(bench, i, -28 + i * 6.1, 0.62, 27.5, 1, 1, 1, 0);
+    for (i = 0; i < 10; i++) place(bench, i, -11 + i * 4.7, 0.62, 27.5, 1, 1, 1, 0);
     bench.instanceMatrix.needsUpdate = true;
     root.add(bench);
 
     /* the park between VIBE and the promenade */
-    strip(-30.6, -3.2, 13.0, 22.4, 0.255, PAL.park);
+    strip(-17.5, -3.2, 13.0, 22.4, 0.255, PAL.park);
     strip(-17.0, -16.4, 13.0, 22.4, 0.262, PAL.stone2);
-    strip(-30.6, -3.2, 17.4, 18.0, 0.262, PAL.stone2);
+    strip(-17.5, -3.2, 17.4, 18.0, 0.262, PAL.stone2);
     var pt = inst(new THREE.CylinderGeometry(0.1, 0.13, 1.4, 5), lam(0x1a1f18), 9);
     var pc = inst(new THREE.ConeGeometry(1.25, 3.0, 7), lam(0x122019), 9);
     for (i = 0; i < 9; i++) {
-      var tx = rr(-29.5, -4.2), tz = rr(13.8, 21.6);
+      var tx = rr(-16.6, -4.2), tz = rr(13.8, 21.6);
       if (Math.abs(tx + 16.7) < 1.4 || Math.abs(tz - 17.7) < 1.2) { tx += 2.6; }
       var ts = rr(0.62, 0.92);
       place(pt, i, tx, 0.95, tz, ts, ts, ts, 0);
@@ -578,7 +578,7 @@
         }
       }
     }
-    block(-29.6, -22.2, -14.0, 11.6, 3.5);   // the old quarter west of VIBE
+    block(-24.2, -22.0, -14.0, 11.6, 3.5);   // the old quarter west of VIBE
     block(-21.0, -4.6, -14.0, -9.8, 3.3);    // and north of it
     block(20.2, 25.4, -7.6, 21.2, 3.4);      // east of MADYAN
     block(4.0, 25.4, -17.2, -9.6, 3.4);      // and north of it
@@ -816,8 +816,8 @@
       : { x0: -1.02, x1: 1.02, y0: -0.88, y1: 0.16 };
     var corners = [];
     CITY.buildings.forEach(function (b) {
-      [-3.0, 3.0].forEach(function (dx) {
-        [-3.0, 3.0].forEach(function (dz) {
+      [-4.0, 4.0].forEach(function (dx) {
+        [-4.0, 4.0].forEach(function (dz) {
           corners.push(new THREE.Vector3(b.x + dx, 0.2, b.z + dz),
             new THREE.Vector3(b.x + dx, 10, b.z + dz));
         });
@@ -861,13 +861,48 @@
       if (fits) break;
       d *= 1.03;
     }
+    // The words are a fixed width in pixels, so the line they must not cross is
+    // measured from the page, not assumed: the column is 470px wide at 1440 and
+    // 437 at 1280, and one guessed number would be wrong at one of them.
+    var colX = B.x0;
+    if (wide) {
+      var cr = host.getBoundingClientRect();
+      var hero = document.querySelector('.hero'), foot = document.querySelector('.hero-foot');
+      var edge = 0;
+      if (hero) edge = Math.max(edge, hero.getBoundingClientRect().right);
+      if (foot) edge = Math.max(edge, foot.getBoundingClientRect().right);
+      if (edge > 0 && cr.width) {
+        colX = Math.max(colX, ((edge - cr.left) / cr.width) * 2 - 1 + 0.015);
+      }
+    }
+
+    // Come in a tenth so the outer blocks run off the picture, but only as far
+    // in as the town still fits between the column and the right edge. The
+    // left edge is then pinned to that line, which is what keeps the words
+    // clear at every width without shrinking the town back to where it was.
     cam.dist = Math.min(240, d * 0.9);
+    for (var k = 0; k < 6; k++) {
+      m = measure(az0);
+      var avail = 0.99 - colX, need = m.x1 - m.x0;
+      if (need <= avail || cam.dist >= 240) break;
+      cam.dist = Math.min(240, cam.dist * (need / avail) * 1.01);
+    }
     if (scene && scene.fog) { scene.fog.near = cam.dist * 0.85; scene.fog.far = cam.dist * 2.3; }
-    // Centre the town inside that box, then keep the orbit speed sane.
+
+    // Measure the town all the way round the orbit, so the slide below also
+    // holds while it turns and the column stays empty at every angle.
+    var wl = 1e9, wb = 1e9;
+    for (a = 0; a < 4; a++) {
+      m = measure(az0 + a * Math.PI / 4);
+      if (m.x0 < wl) wl = m.x0;
+      if (m.y0 < wb) wb = m.y0;
+    }
     m = measure(az0);
     var halfH = cam.dist * Math.tan(camera.fov * Math.PI / 360);
-    var dx = ((B.x0 + B.x1) / 2) - (m.x0 + m.x1) / 2;
+    var dx = colX - m.x0;                    // pin the left edge to the column line
     var dy = ((B.y0 + B.y1) / 2) - (m.y0 + m.y1) / 2;
+    if (wl + dx < colX - 0.06) dx = colX - 0.06 - wl;   // a little more for the turn
+    if (wb + dy < B.y0) dy = B.y0 - wb;      // nor over the block at its foot
     _r.setFromMatrixColumn(camera.matrixWorld, 0);
     cam.target.addScaledVector(_r, -dx * halfH * camera.aspect);
     var upv = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
