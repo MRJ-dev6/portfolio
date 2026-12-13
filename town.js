@@ -839,7 +839,11 @@
   // it there. The corners are projected for real, so perspective cannot push a
   // roof off the edge.
   var _v = null, _r = null;
-  function frameTown() {
+  function frameTown(mode) {
+    // 'tour' fits the town into the whole frame, for the guided opening where
+    // the column is hidden. The home framing keeps its column and is untouched.
+    var centred = mode === 'tour';
+    if (!centred && window.TOUR && window.TOUR.busy && window.TOUR.busy()) return;
     if (!_v) { _v = new THREE.Vector3(); _r = new THREE.Vector3(); }
     var bb = bounds();
     var cx = (bb.minX + bb.maxX) / 2, cz = (bb.minZ + bb.maxZ) / 2;
@@ -847,9 +851,11 @@
     // The box the town may occupy, in screen terms: the name keeps the left
     // column, the index keeps the bottom strip, so the town is fitted into what
     // is left rather than into the whole frame.
-    var B = wide
-      ? { x0: -0.42, x1: 0.975, y0: -0.84, y1: 0.94 }
-      : { x0: -1.02, x1: 1.02, y0: -0.88, y1: 0.16 };
+    var B = centred
+      ? (wide ? { x0: -0.95, x1: 0.95, y0: -0.74, y1: 0.94 }
+              : { x0: -1.0, x1: 1.0, y0: -0.40, y1: 0.84 })
+      : (wide ? { x0: -0.42, x1: 0.975, y0: -0.84, y1: 0.94 }
+              : { x0: -1.02, x1: 1.02, y0: -0.88, y1: 0.16 });
     var corners = [];
     CITY.buildings.forEach(function (b) {
       [-4.0, 4.0].forEach(function (dx) {
@@ -879,9 +885,12 @@
     // The box is centred afterwards, so fit against its half-extents. The
     // resting angle keeps clear of the words; the angles in between may fill
     // more of the screen, which is what makes turning it feel like a town.
-    var B2 = wide ? { x0: -0.78, x1: 1.0, y0: -0.94, y1: 0.99 }
-                  : { x0: -1.6, x1: 1.6, y0: -0.98, y1: 1.02 };
-    var Bm = wide ? B : { x0: -1.30, x1: 1.30, y0: -0.98, y1: 1.02 };
+    var B2 = centred
+      ? (wide ? { x0: -0.99, x1: 0.99, y0: -0.86, y1: 0.99 }
+              : { x0: -1.06, x1: 1.06, y0: -0.54, y1: 0.94 })
+      : (wide ? { x0: -0.78, x1: 1.0, y0: -0.94, y1: 0.99 }
+              : { x0: -1.6, x1: 1.6, y0: -0.98, y1: 1.02 });
+    var Bm = centred ? B2 : (wide ? B : { x0: -1.30, x1: 1.30, y0: -0.98, y1: 1.02 });
     var halves = function (o) { return { hx: (o.x1 - o.x0) / 2, hy: (o.y1 - o.y0) / 2 }; };
     var boxes = [halves(B), halves(B2), halves(Bm), halves(B2)];
     for (step = 0; step < 60; step++) {
@@ -901,7 +910,7 @@
     // measured from the page, not assumed: the column is 470px wide at 1440 and
     // 437 at 1280, and one guessed number would be wrong at one of them.
     var colX = B.x0;
-    if (wide) {
+    if (wide && !centred) {
       var cr = host.getBoundingClientRect();
       var hero = document.querySelector('.hero'), foot = document.querySelector('.hero-foot');
       var edge = 0;
@@ -935,9 +944,12 @@
     }
     m = measure(az0);
     var halfH = cam.dist * Math.tan(camera.fov * Math.PI / 360);
-    var dx = colX - m.x0;                    // pin the left edge to the column line
+    var dx = centred
+      ? ((B.x0 + B.x1) / 2) - (m.x0 + m.x1) / 2      // centred in the whole frame
+      : colX - m.x0;                                  // pinned to the column line
     var dy = ((B.y0 + B.y1) / 2) - (m.y0 + m.y1) / 2;
-    if (wl + dx < colX - 0.06) dx = colX - 0.06 - wl;   // a little more for the turn
+    var limX = centred ? B.x0 + 0.03 : colX - 0.06;
+    if (wl + dx < limX) dx = limX - wl;                 // a little more for the turn
     if (wb + dy < B.y0) dy = B.y0 - wb;      // nor over the block at its foot
     _r.setFromMatrixColumn(camera.matrixWorld, 0);
     cam.target.addScaledVector(_r, -dx * halfH * camera.aspect);
@@ -1137,7 +1149,7 @@
     var l3 = new THREE.PointLight(0x8ad6ff, 26, 30, 2); l3.position.set(-0.3, 5, -7); scene.add(l3);
 
     root = new THREE.Group(); scene.add(root);
-    ground(); world(); props(); buildings(); life();
+    ground(); world(); props(); buildings(); life(); buildGuide();
     syncSize(true);
     bind();
     start();
@@ -1147,12 +1159,100 @@
     return true;
   }
 
+
+  /* ---------- the guide ------------------------------------------------
+     An old court jester, made of the same primitives as the buildings:
+     cylinders, cones, boxes and one sphere for the face, in the town's
+     own ink. He stands in the street so he belongs to the place, and he
+     is only built when the tour needs him. The diamonds are flat and
+     unlit on purpose - a shaded pattern sank into the tunic at night. */
+  var GX = 1.6, GZ = 3.6, GUIDE = null;
+
+  function buildGuide() {
+    var CL = new THREE.Group();
+    var mBody = lam(0x24303f), mFoot = lam(0x33445a);
+    var mTrim = new THREE.MeshLambertMaterial({ color: 0x93a3b8, emissive: 0x222933 });
+    var mHood = new THREE.MeshLambertMaterial({ color: 0x50647a, emissive: 0x161d26 });
+    var mSkin = new THREE.MeshLambertMaterial({ color: 0xf9fcff, emissive: 0x363d47 });
+    var mDark = new THREE.MeshBasicMaterial({ color: 0x0b1018 });
+    var mBell = new THREE.MeshBasicMaterial({ color: 0xf0c05a });
+    var mDiaA = new THREE.MeshBasicMaterial({ color: 0x9aabc0 });
+    var mDiaB = new THREE.MeshBasicMaterial({ color: 0x33445a });
+    box(CL, 0.19, 0.11, 0.32, -0.16, 0.0, 0.07, mFoot);
+    box(CL, 0.19, 0.11, 0.32, 0.16, 0.0, 0.07, mFoot);
+    cyl(CL, 0.10, 0.11, 0.36, 8, -0.16, 0.09, 0, mFoot);
+    cyl(CL, 0.10, 0.11, 0.36, 8, 0.16, 0.09, 0, mFoot);
+    var BY = 0.40, BH = 1.12, RT = 0.30, RB = 0.48;
+    cyl(CL, RT, RB, BH, 18, 0, BY, 0, mBody);
+    var rows = [0.56, 0.82, 1.08, 1.34];
+    for (var dy = 0; dy < rows.length; dy++) {
+      var y = rows[dy], r = RB - ((y - BY) / BH) * (RB - RT) + 0.028;
+      for (var dx = -1; dx <= 1; dx += 2) {
+        var a = dx * 0.44;
+        var dm = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.215), (dy + dx) % 2 ? mDiaB : mDiaA);
+        dm.position.set(Math.sin(a) * r, y, Math.cos(a) * r);
+        dm.rotation.y = a; dm.rotation.z = Math.PI / 4; CL.add(dm);
+      }
+    }
+    for (var k2 = 0; k2 < 9; k2++) {
+      var a2 = -Math.PI * 0.82 + k2 * (Math.PI * 1.64 / 8);
+      var cp = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.30, 4), mTrim);
+      cp.position.set(Math.sin(a2) * 0.35, 1.54, Math.cos(a2) * 0.35);
+      cp.rotation.x = Math.PI; cp.rotation.y = a2; CL.add(cp);
+    }
+    put(CL, new THREE.SphereGeometry(0.31, 22, 16), mSkin, 0, 1.90, 0);
+    put(CL, new THREE.SphereGeometry(0.060, 12, 10), mDark, -0.113, 1.965, 0.272);
+    put(CL, new THREE.SphereGeometry(0.060, 12, 10), mDark, 0.113, 1.965, 0.272);
+    var br1 = box(CL, 0.13, 0.024, 0.02, -0.116, 2.045, 0.262, mDark); br1.rotation.z = 0.15;
+    var br2 = box(CL, 0.13, 0.024, 0.02, 0.116, 2.045, 0.262, mDark); br2.rotation.z = -0.15;
+    var smile = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.019, 6, 16, Math.PI), mDark);
+    smile.position.set(0, 1.83, 0.268); smile.rotation.z = Math.PI; CL.add(smile);
+    var hood = new THREE.Mesh(new THREE.SphereGeometry(0.325, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.32), mHood);
+    hood.position.set(0, 1.92, 0); CL.add(hood);
+    [[-0.95, 0.05], [0.95, 0.05], [0.0, -1.02]].forEach(function (h) {
+      var dir = new THREE.Vector3(Math.sin(h[0]), Math.cos(h[0]) * 0.94, Math.sin(h[1]));
+      var horn = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.02, 8), mHood);
+      horn.position.set(dir.x * 0.56, 2.02 + dir.y * 0.56, dir.z * 0.56);
+      horn.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      CL.add(horn);
+      put(CL, new THREE.SphereGeometry(0.105, 12, 9), mBell, dir.x * 1.07, 2.02 + dir.y * 1.07, dir.z * 1.07);
+    });
+    CL.position.set(GX, 0.24, GZ);
+    root.add(CL);
+    GUIDE = CL;
+  }
+
+  /* a building lit for a moment, so the tour can point at one without a
+     cursor. Lime is the districts' colour and these are his buildings. */
+  function glow(id) {
+    if (!built) return;
+    built.forEach(function (r) {
+      var on = !!id && r.b.id === id;
+      r.M.body.emissive.setHex(on ? 0x22300e : 0x000000);
+      r.M.body2.emissive.setHex(on ? 0x22300e : 0x000000);
+      r.M.roof.emissive.setHex(on ? 0x141d08 : 0x000000);
+    });
+    hovered = id || null;
+  }
+
   window.TOWN = {
     boot: boot,
     pause: function () { paused = true; stop(); },
     resume: function () { paused = false; start(); },
     hover: function (id) { if (renderer) setHover(id); },
     frameTown: function () { if (camera) { frameTown(); renderer.render(scene, camera); } },
+    frameTour: function () { if (camera) { frameTown('tour'); } },
+    camNow: function () {
+      return { tx: cam.target.x, ty: cam.target.y, tz: cam.target.z, az: cam.az, el: cam.el, dist: cam.dist };
+    },
+    camSet: function (o) {
+      if (!camera) return;
+      if (o.tx !== undefined) cam.target.set(o.tx, o.ty, o.tz);
+      if (o.az !== undefined) { cam.az = o.az; cam.el = o.el; cam.dist = o.dist; }
+      updateCam();
+    },
+    guide: function () { return { x: GX, z: GZ }; },
+    glow: glow,
     screenOf: function (id) {
       var b = null;
       CITY.buildings.forEach(function (o) { if (o.id === id) b = o; });

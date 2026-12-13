@@ -628,6 +628,7 @@
       });
       if (!ok) { root.classList.add('no-webgl'); return; }
       root.classList.add('town-live');
+      if (window.TOUR) window.TOUR.start();
       if (root.classList.contains('on-page')) window.TOWN.pause();
       else window.TOWN.resume();
     }).catch(function () { root.classList.add('no-webgl'); });
