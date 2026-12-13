@@ -25,7 +25,9 @@
     bg: 0x070b13, ground: 0x090e16, plate: 0x101824, plateTop: 0x141d2b,
     road: 0x0b111a, curb: 0x22303f,
     body: 0x151e2b, body2: 0x1a2432, roof: 0x202c3c, trim: 0x2b3a4d,
-    lime: 0xc9f24d, warm: 0xffcf94, cool: 0x8ad6ff, dim: 0x1b2432
+    lime: 0xc9f24d, warm: 0xffcf94, cool: 0x8ad6ff, dim: 0x1b2432,
+    stone: 0x151e29, stone2: 0x1c2532, water: 0x0a1722, waterLit: 0x123047,
+    park: 0x0d1712
   };
 
   /* ---------- small geometry helpers ---------- */
@@ -404,13 +406,12 @@
     var g = new THREE.Mesh(new THREE.PlaneGeometry(340, 340), lam(PAL.ground));
     g.rotation.x = -Math.PI / 2; root.add(g);
     // the two district blocks, and the street between them
-    plate(-21.6, -3.2, -9.0, 8.6);
-    plate(2.6, 19.4, -5.6, 20.4);
-    strip(-0.2, -0.2 + 0.1, 0, 0.1, 0.02, PAL.road);
-    strip(-3.2, 2.6, -12, 24, 0.03, PAL.road);
-    strip(-3.6, -3.2, -12, 24, 0.05, PAL.curb);
-    strip(2.6, 3.0, -12, 24, 0.05, PAL.curb);
-    for (var z2 = -9; z2 < 22; z2 += 4.4) strip(-1.6, -1.2, z2, z2 + 1.5, 0.05, 0x2c3d20);
+    plate(-30.6, -3.2, -15.0, 12.6);
+    plate(2.6, 26.4, -8.6, 22.6);
+    strip(-3.2, 2.6, -21.4, 28, 0.03, PAL.road);
+    strip(-3.6, -3.2, -21.4, 28, 0.05, PAL.curb);
+    strip(2.6, 3.0, -21.4, 28, 0.05, PAL.curb);
+    for (var z2 = -18; z2 < 27; z2 += 4.4) strip(-1.6, -1.2, z2, z2 + 1.5, 0.05, 0x2c3d20);
     // lanes inside the districts
     strip(-21.4, -3.4, 3.1, 4.1, 0.253, PAL.road);
     strip(2.8, 19.2, 10.4, 11.4, 0.253, PAL.road);
@@ -465,6 +466,287 @@
       trm.setMatrixAt(i, d.matrix);
     });
     root.add(tm); root.add(trm);
+  }
+
+  /* ---------- the world the town sits in ------------------------------
+     The two districts are the subject, not the whole city. A ring of
+     streets, a promenade along the water, a park and blocks of ordinary
+     houses fill the ground past the edge of the frame, so the town sits
+     in a place instead of on a plate. None of it is clickable and none of
+     it is framed by the camera. */
+
+  var seed = 0x5eed1a;
+  function rnd() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
+  function rr(a, b) { return a + (b - a) * rnd(); }
+
+  function inst(geo, mat, n, colors) {
+    var m = new THREE.InstancedMesh(geo, mat, n);
+    if (colors) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+    return m;
+  }
+  var _m4 = null;
+  function place(im, i, x, y, z, sx, sy, sz, ry, col) {
+    _m4.position.set(x, y, z);
+    _m4.rotation.set(0, ry || 0, 0);
+    _m4.scale.set(sx, sy, sz);
+    _m4.updateMatrix();
+    im.setMatrixAt(i, _m4.matrix);
+    if (col) im.setColorAt(i, col);
+  }
+
+  function world() {
+    if (!_m4) _m4 = new THREE.Object3D();
+
+    /* the ring of streets, so the town has an edge you can drive round */
+    strip(-34.0, 29.8, -21.4, -18.0, 0.03, PAL.road);
+    strip(-34.0, -30.6, -21.4, 28.0, 0.03, PAL.road);
+    strip(26.4, 29.8, -21.4, 28.0, 0.03, PAL.road);
+    strip(-34.0, 29.8, -21.4, -21.0, 0.05, PAL.curb);
+    strip(-34.0, 29.8, -18.4, -18.0, 0.05, PAL.curb);
+    var dash = inst(new THREE.PlaneGeometry(1.5, 0.16), new THREE.MeshBasicMaterial({ color: 0x2c3d20 }), 14);
+    for (var i = 0; i < 14; i++) {
+      place(dash, i, -32 + i * 4.6, 0.06, -19.7, 1, 1, 1, Math.PI / 2);
+    }
+    dash.instanceMatrix.needsUpdate = true;
+    root.add(dash);
+
+    /* the waterfront: a boulevard along the water, then the walkway */
+    strip(-34.0, 29.8, 22.6, 25.4, 0.03, PAL.road);
+    strip(-34.0, 29.8, 22.6, 22.9, 0.05, PAL.curb);
+    strip(-34.0, 29.8, 25.1, 25.4, 0.05, PAL.curb);
+    strip(-34.0, 29.8, 25.4, 28.0, 0.26, PAL.stone);
+    strip(-34.0, 29.8, 25.4, 25.9, 0.268, PAL.stone2);
+    strip(-34.0, 29.8, 27.4, 28.0, 0.268, PAL.stone2);
+    strip(-70.0, 70.0, 28.2, 64.0, 0.02, PAL.water);
+    strip(-70.0, 70.0, 28.2, 29.6, 0.03, PAL.waterLit);
+    strip(-70.0, 70.0, 40.0, 41.2, 0.032, PAL.waterLit);
+
+    /* the railing, and the palms along it */
+    var posts = inst(new THREE.BoxGeometry(0.09, 0.9, 0.09), lam(0x1a2432), 38);
+    for (i = 0; i < 38; i++) place(posts, i, -33.4 + i * 1.7, 0.71, 27.7, 1, 1, 1, 0);
+    posts.instanceMatrix.needsUpdate = true;
+    root.add(posts);
+    put(root, new THREE.BoxGeometry(64.0, 0.08, 0.1), lam(0x1a2432), -2.1, 1.16, 27.7);
+
+    var trunk = inst(new THREE.CylinderGeometry(0.1, 0.14, 2.3, 5), lam(0x1a1f18), 12);
+    var crown = inst(new THREE.ConeGeometry(0.95, 1.7, 6), lam(0x13221a), 12);
+    for (i = 0; i < 12; i++) {
+      var px = -30 + i * 5.2, s = 0.85 + ((i * 29) % 5) / 9;
+      place(trunk, i, px, 1.4, 26.9, s, s, s, 0);
+      place(crown, i, px, 3.1 * s, 26.9, s, s, s, i);
+    }
+    trunk.instanceMatrix.needsUpdate = true; crown.instanceMatrix.needsUpdate = true;
+    root.add(trunk); root.add(crown);
+    var bench = inst(new THREE.BoxGeometry(1.15, 0.13, 0.36), lam(0x1d2733), 10);
+    for (i = 0; i < 10; i++) place(bench, i, -28 + i * 6.1, 0.62, 27.5, 1, 1, 1, 0);
+    bench.instanceMatrix.needsUpdate = true;
+    root.add(bench);
+
+    /* the park between VIBE and the promenade */
+    strip(-30.6, -3.2, 13.0, 22.4, 0.255, PAL.park);
+    strip(-17.0, -16.4, 13.0, 22.4, 0.262, PAL.stone2);
+    strip(-30.6, -3.2, 17.4, 18.0, 0.262, PAL.stone2);
+    var pt = inst(new THREE.CylinderGeometry(0.1, 0.13, 1.4, 5), lam(0x1a1f18), 9);
+    var pc = inst(new THREE.ConeGeometry(1.25, 3.0, 7), lam(0x122019), 9);
+    for (i = 0; i < 9; i++) {
+      var tx = rr(-29.5, -4.2), tz = rr(13.8, 21.6);
+      if (Math.abs(tx + 16.7) < 1.4 || Math.abs(tz - 17.7) < 1.2) { tx += 2.6; }
+      var ts = rr(0.62, 0.92);
+      place(pt, i, tx, 0.95, tz, ts, ts, ts, 0);
+      place(pc, i, tx, 2.35 * ts, tz, ts, ts, ts, i);
+    }
+    pt.instanceMatrix.needsUpdate = true; pc.instanceMatrix.needsUpdate = true;
+    root.add(pt); root.add(pc);
+
+    /* three boats out on the water, one lantern each */
+    var hull = inst(new THREE.BoxGeometry(1.5, 0.34, 4.2), lam(0x141c26), 3);
+    var lamp = inst(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: 0xffd7a0 }), 3);
+    [[-14, 34, 0.4], [6.5, 40, -0.7], [22, 33.5, 1.2]].forEach(function (b, i) {
+      place(hull, i, b[0], 0.2, b[1], 1, 1, 1, b[2]);
+      place(lamp, i, b[0], 0.62, b[1], 1, 1, 1, 0);
+    });
+    hull.instanceMatrix.needsUpdate = true; lamp.instanceMatrix.needsUpdate = true;
+    root.add(hull); root.add(lamp);
+
+    /* the ordinary blocks: houses, so the districts are part of a city */
+    var hs = [];
+    function block(x1, x2, z1, z2, step) {
+      for (var x = x1; x <= x2; x += step) {
+        for (var z = z1; z <= z2; z += step) {
+          hs.push([x + rr(-0.45, 0.45), z + rr(-0.45, 0.45),
+            rr(1.5, 2.5), rr(1.1, 2.7), rr(1.5, 2.5)]);
+        }
+      }
+    }
+    block(-29.6, -22.2, -14.0, 11.6, 3.5);   // the old quarter west of VIBE
+    block(-21.0, -4.6, -14.0, -9.8, 3.3);    // and north of it
+    block(20.2, 25.4, -7.6, 21.2, 3.4);      // east of MADYAN
+    block(4.0, 25.4, -17.2, -9.6, 3.4);      // and north of it
+
+    var hb = inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), hs.length);
+    var hr = inst(new THREE.BoxGeometry(1, 1, 1), lam(0x101823), hs.length);
+    var hw = inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), hs.length);
+    var HOUSE = [0x0b121b, 0x0d141d, 0x0a1018, 0x0e1520, 0x0c131c];
+    var LAMP = [0x6b5a3f, 0x5c4d38, 0x4a4032, 0x66563f];
+    var lit = 0;
+    hs.forEach(function (h, i) {
+      var x = h[0], z = h[1], w = h[2], d = h[4], ht = h[3];
+      place(hb, i, x, ht / 2, z, w, ht, d, 0, new THREE.Color(HOUSE[i % HOUSE.length]));
+      place(hr, i, x, ht + 0.09, z, w + 0.26, 0.18, d + 0.26, 0);
+      var on = rnd() < 0.34;
+      place(hw, i, x + rr(-w * 0.22, w * 0.22), rr(0.5, ht - 0.35), z + d / 2 + 0.03,
+        0.26, 0.24, 0.06, 0, on ? new THREE.Color(LAMP[(rnd() * 4) | 0]) : new THREE.Color(0x0a0f17));
+      if (on) lit++;
+    });
+    hb.instanceMatrix.needsUpdate = true; if (hb.instanceColor) hb.instanceColor.needsUpdate = true;
+    hr.instanceMatrix.needsUpdate = true;
+    hw.instanceMatrix.needsUpdate = true; if (hw.instanceColor) hw.instanceColor.needsUpdate = true;
+    root.add(hb); root.add(hr); root.add(hw);
+
+    /* the rest of the city, far enough out that the fog eats it */
+    var far = [];
+    function band(x1, x2, z1, z2, step) {
+      for (var x = x1; x <= x2; x += step) {
+        for (var z = z1; z <= z2; z += step) {
+          if (rnd() < 0.32) continue;
+          far.push([x + rr(-1.4, 1.4), z + rr(-1.4, 1.4), rr(2.8, 6.4), rr(2.5, 8.5), rr(2.8, 6.4)]);
+        }
+      }
+    }
+    band(-58, 52, -62, -34, 5.6);
+    band(-72, -48, -34, 26, 6.0);
+    band(48, 74, -34, 26, 6.0);
+    var fb = inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0x0b121b }), far.length);
+    far.forEach(function (h, i) {
+      place(fb, i, h[0], h[3] / 2, h[1], h[2], h[3], h[4], 0);
+    });
+    fb.instanceMatrix.needsUpdate = true;
+    root.add(fb);
+  }
+
+  /* ---------- life in the street --------------------------------------
+     People on the pavements and cars in the lanes, in four instanced
+     meshes: the whole street is a few draw calls and a couple of hundred
+     matrix writes a frame. Under reduced motion they stand where they
+     are instead of moving, and the loop stops when the tab is hidden. */
+
+  /* ---------- life in the street --------------------------------------
+     People on the pavements and cars in the lanes, in five instanced
+     meshes: the whole street is a handful of draw calls and a couple of
+     hundred matrix writes a frame. Under reduced motion they stand where
+     they are instead of moving, and the loop stops when the tab is hidden. */
+
+  var WALK = [
+    [[-32.4, 26.2], [28.6, 26.2], 14],   // the promenade, where people go at night
+    [[-4.05, -14.6], [-4.05, 12.0], 8],  // the VIBE pavement on the main street
+    [[3.55, -8.2], [3.55, 21.8], 8],     // the MADYAN pavement
+    [[-29.4, 17.7], [-5.2, 17.7], 6],    // the park
+    [[-16.7, 13.6], [-16.7, 21.8], 3],
+    [[-21.0, 2.7], [-4.0, 2.7], 6],      // lanes inside the districts
+    [[2.9, 5.2], [19.0, 5.2], 5],
+    [[28.1, 22.0], [28.1, -17.0], 4],    // the ring road
+    [[-32.2, -17.0], [-32.2, 22.0], 4],
+    [[-31.6, -17.6], [27.0, -17.6], 5]
+  ];
+  var DRIVE = [
+    { a: [-34.0, 23.4], b: [30.0, 23.4], v: 5.2 },
+    { a: [30.0, 24.6], b: [-34.0, 24.6], v: 4.8 },
+    { a: [-34.0, -20.2], b: [30.0, -20.2], v: 6.4 },
+    { a: [30.0, -18.8], b: [-34.0, -18.8], v: 5.4 },
+    { a: [-21.2, 3.6], b: [-3.8, 3.6], v: 3.6 },
+    { a: [-3.8, 4.6], b: [-21.2, 4.6], v: 3.4 },
+    { a: [2.9, 10.9], b: [19.0, 10.9], v: 3.8 },
+    { a: [19.0, 15.9], b: [2.9, 15.9], v: 3.6 },
+    { a: [7.35, 20.0], b: [7.35, 4.8], v: 3.9 },
+    { a: [12.85, 4.8], b: [12.85, 20.0], v: 4.1 },
+    { a: [27.4, 24.0], b: [27.4, -20.0], v: 6.6 },
+    { a: [-32.9, -20.0], b: [-32.9, 24.0], v: 5.0 }
+  ];
+
+  var LIFE = null;
+
+  function life() {
+    var d = new THREE.Object3D(), i, k, N = 0;
+    var COAT = [0x1b2532, 0x212a38, 0x272434, 0x1c2b2d, 0x2b3038, 0xb8ab92, 0x232c3a, 0x1f1d28, 0x2a303c, 0x1d2634, 0x242b30, 0x9c9280];
+    var CARC = [0x36455c, 0x3d4a60, 0x4a3d5c, 0x2f4d56, 0x54463f, 0x3a4456];
+    WALK.forEach(function (p) { N += p[2]; });
+    LIFE = { n: [], c: [], d: d, body: null, head: null, car: null, cab: null, lit: null };
+
+    var body = inst(new THREE.BoxGeometry(0.26, 0.8, 0.26), new THREE.MeshLambertMaterial(), N, true);
+    var head = inst(new THREE.SphereGeometry(0.145, 6, 5), new THREE.MeshLambertMaterial(), N, true);
+    k = 0;
+    WALK.forEach(function (p, pi) {
+      for (var j = 0; j < p[2]; j++, k++) {
+        LIFE.n.push({ p: pi, t: (j + rnd() * 0.6) / p[2], dir: rnd() < 0.5 ? 1 : -1,
+          v: rr(0.5, 0.95), ph: rnd() * 6.283, s: rr(0.9, 1.1) });
+        body.setColorAt(k, new THREE.Color(COAT[(k * 3 + pi) % COAT.length]));
+        head.setColorAt(k, new THREE.Color(k % 6 === 0 ? 0x6f6656 : 0x2c333d));
+      }
+    });
+    root.add(body); root.add(head);
+
+    var NC = 12;
+    var car = inst(new THREE.BoxGeometry(0.94, 0.4, 2.2), new THREE.MeshLambertMaterial(), NC, true);
+    var cab = inst(new THREE.BoxGeometry(0.78, 0.34, 1.05), new THREE.MeshLambertMaterial({ color: 0x101822 }), NC, true);
+    var lit = inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), NC * 2, true);
+    for (i = 0; i < NC; i++) {
+      LIFE.c.push({ l: i % DRIVE.length, t: (i / NC + rnd() * 0.12) % 1, v: DRIVE[i % DRIVE.length].v * rr(0.85, 1.15) });
+      car.setColorAt(i, new THREE.Color(CARC[i % CARC.length]));
+    }
+    root.add(car); root.add(cab); root.add(lit);
+
+    LIFE.body = body; LIFE.head = head; LIFE.car = car; LIFE.cab = cab; LIFE.lit = lit;
+    stepLife(0);
+  }
+
+  function stepLife(dt) {
+    var d = LIFE.d, i, n, p, ax, az, bx, bz, len, x, z, ry;
+    for (i = 0; i < LIFE.n.length; i++) {
+      n = LIFE.n[i]; p = WALK[n.p];
+      ax = p[0][0]; az = p[0][1]; bx = p[1][0]; bz = p[1][1];
+      len = Math.hypot(bx - ax, bz - az) || 1;
+      if (dt) {
+        n.t += (n.v * dt / len) * n.dir;
+        if (n.t > 1) { n.t = 1; n.dir = -1; }
+        else if (n.t < 0) { n.t = 0; n.dir = 1; }
+        n.ph += dt * 6.4;
+      }
+      x = ax + (bx - ax) * n.t; z = az + (bz - az) * n.t;
+      ry = Math.atan2((bx - ax) * n.dir, (bz - az) * n.dir);
+      d.position.set(x, 0.24 + 0.42 * n.s + Math.sin(n.ph) * 0.026 * n.s, z);
+      d.rotation.set(0, ry, 0); d.scale.set(n.s, n.s, n.s); d.updateMatrix();
+      LIFE.body.setMatrixAt(i, d.matrix);
+      d.position.y += 0.5 * n.s; d.updateMatrix();
+      LIFE.head.setMatrixAt(i, d.matrix);
+    }
+    LIFE.body.instanceMatrix.needsUpdate = true;
+    LIFE.head.instanceMatrix.needsUpdate = true;
+
+    for (i = 0; i < LIFE.c.length; i++) {
+      var c = LIFE.c[i], q = DRIVE[c.l];
+      ax = q.a[0]; az = q.a[1]; bx = q.b[0]; bz = q.b[1];
+      len = Math.hypot(bx - ax, bz - az) || 1;
+      if (dt) { c.t += c.v * dt / len; if (c.t > 1) c.t -= 1; }
+      x = ax + (bx - ax) * c.t; z = az + (bz - az) * c.t;
+      ry = Math.atan2(bx - ax, bz - az);
+      d.position.set(x, 0.44, z); d.rotation.set(0, ry, 0); d.scale.set(1, 1, 1); d.updateMatrix();
+      LIFE.car.setMatrixAt(i, d.matrix);
+      d.position.y = 0.79; d.position.x -= Math.sin(ry) * 0.12; d.position.z -= Math.cos(ry) * 0.12;
+      d.updateMatrix(); LIFE.cab.setMatrixAt(i, d.matrix);
+      // a warm bar across the front, a red one across the back
+      d.position.set(x + Math.sin(ry) * 1.06, 0.44, z + Math.cos(ry) * 1.06);
+      d.scale.set(0.86, 0.15, 0.1); d.updateMatrix();
+      LIFE.lit.setMatrixAt(i * 2, d.matrix);
+      LIFE.lit.setColorAt(i * 2, new THREE.Color(0xffedc8));
+      d.position.set(x - Math.sin(ry) * 1.06, 0.5, z - Math.cos(ry) * 1.06);
+      d.scale.set(0.74, 0.1, 0.08); d.updateMatrix();
+      LIFE.lit.setMatrixAt(i * 2 + 1, d.matrix);
+      LIFE.lit.setColorAt(i * 2 + 1, new THREE.Color(0xff4a2c));
+    }
+    LIFE.car.instanceMatrix.needsUpdate = true;
+    LIFE.cab.instanceMatrix.needsUpdate = true;
+    LIFE.lit.instanceMatrix.needsUpdate = true;
+    if (LIFE.lit.instanceColor) LIFE.lit.instanceColor.needsUpdate = true;
   }
 
   function buildings() {
@@ -579,7 +861,7 @@
       if (fits) break;
       d *= 1.03;
     }
-    cam.dist = Math.min(240, d);
+    cam.dist = Math.min(240, d * 0.9);
     if (scene && scene.fog) { scene.fog.near = cam.dist * 0.85; scene.fog.far = cam.dist * 2.3; }
     // Centre the town inside that box, then keep the orbit speed sane.
     m = measure(az0);
@@ -731,6 +1013,7 @@
       cam.az += vel.az; cam.el = Math.max(0.16, Math.min(1.28, cam.el + vel.el));
       vel.az *= 0.94; vel.el *= 0.94; updateCam();
     }
+    if (dt && !reduced && LIFE) stepLife(dt);
     updateCam();
     renderer.render(scene, camera);
     // keep the frame budget: if we are slow, render fewer pixels
@@ -783,7 +1066,7 @@
     var l3 = new THREE.PointLight(0x8ad6ff, 26, 30, 2); l3.position.set(-0.3, 5, -7); scene.add(l3);
 
     root = new THREE.Group(); scene.add(root);
-    ground(); props(); buildings();
+    ground(); world(); props(); buildings(); life();
     syncSize(true);
     bind();
     start();

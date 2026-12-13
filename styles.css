@@ -485,3 +485,21 @@ html.no-webgl .hero { max-width: 520px; }
   .index-panel { grid-template-columns: 1fr; gap: 22px; max-height: 68vh; padding: 20px 18px 24px; }
   .hero-foot { display: none; }
 }
+
+/* the adhan, when the MADYAN page opens inside its window */
+.adhan-bar {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin: 0 0 20px; padding: 9px 12px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
+  color: var(--lime); background: rgba(201, 242, 77, 0.06);
+  border: 1px solid rgba(201, 242, 77, 0.34); border-radius: 2px;
+  cursor: pointer; text-align: left;
+}
+.adhan-bar b { color: var(--ink); font-weight: 500; margin-left: 2px; }
+.adhan-bar:hover { background: rgba(201, 242, 77, 0.13); }
+.adhan-bar:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.ab-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--lime);
+  box-shadow: 0 0 0 3px rgba(201, 242, 77, 0.18);
+}
+.ab-off { background: transparent; box-shadow: none; opacity: 0.45; }
