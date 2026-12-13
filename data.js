@@ -351,11 +351,99 @@ window.CITY = {
     ]
   },
   parts: {
+    vibe_analysis: [
+      ["window", "the middle 75 seconds, resampled to 8 kHz, and nothing else"],
+      ["tempo", "spectral flux, then weighted autocorrelation, with a strength for the pulse"],
+      ["key", "chroma against Krumhansl-Kessler major and minor, and empty when unsure"],
+      ["mood", "tempo, mode, energy and brightness into upbeat, intense, relaxed, melancholic"],
+      ["similarity", "0 to 1 between two tracks, from their features and not their files"]
+    ],
+    vibe_ipc: [
+      ["schema", "the actions you allow and their arguments, checked before your code runs"],
+      ["id", "one per request; the same id again returns the first answer, it does not run twice"],
+      ["ready", "ping says whether the app has finished starting, so nothing is sent too early"],
+      ["socket", "one JSON line per connection, up to 200 KB, in a folder only the user can open"],
+      ["launcher", "starts the app once, keeps the request, waits for ready, then delivers it"]
+    ],
+    vibe_limiter: [
+      ["cache", "least recently used, bounded by entries and by weight, bytes for example"],
+      ["queue", "priorities, one key never queued twice, the lowest job dropped and reported"],
+      ["governor", "how many workers and how long to pause, from foreground work, cores and free memory"],
+      ["policy", "the thresholds, replaceable for battery, temperature or a user setting"]
+    ],
+    vibe_large_file_downloader: [
+      ["head", "the size checked before a byte is fetched, and a web page refused as not a file"],
+      ["stream", "written to a .part file in chunks, never held in memory"],
+      ["resume", "a Range request on what is already there, or from zero if the host ignores it"],
+      ["verify", "size and SHA-256 in one pass, and the .part deleted when they do not match"],
+      ["place", "renamed only after both checks pass, so the real name is never wrong"]
+    ],
+    vibe_desktop_shortcut: [
+      ["conflict", "the desktop read first; if the keys are taken, nothing is written"],
+      ["write", "kwriteconfig6, gsettings or hyprctl, with fixed program and arguments only"],
+      ["verify", "the answer read back from the desktop's settings, not from an exit code"],
+      ["report", "registered, written until the next login, conflicted, or a command to run by hand"]
+    ],
+    vibe_chat_markdown: [
+      ["parse", "one pass into headings, paragraphs, lists, tables and fenced code"],
+      ["mess", "a broken table becomes lines, a JSON reply becomes rows, and nothing throws"],
+      ["plain", "the same blocks as text with no markers, for copying or a fallback"],
+      ["bidi", "the runs that read the other way isolated, one paragraph at a time"]
+    ],
     madyan_quran_search: [
       ["fold", "tashkeel off, alef, ya and ta-marbuta folded to one search key"],
       ["proclitics", "the particles on the front of a word, handled before scoring"],
       ["score", "relevance over the folded text, surah names forgiven their spelling"],
       ["snippet", "the offsets, mapped back onto the real, dotted text"]
+    ],
+    madyan_quran_structure: [
+      ["parse", "Tanzil's quran-data.xml read once; the package never opens an asset"],
+      ["surahs", "114, with Arabic name, transliteration, where revealed and ayah count"],
+      ["juz", "30 juz and their hizb quarters, as surah and ayah pairs"],
+      ["pages", "the 604 pages of the Madinah mushaf, from an ayah number and back"],
+      ["numbering", "one flat count from 1 to 6236, in Hafs counting, and back to surah and ayah"]
+    ],
+    madyan_qf_client: [
+      ["route", "the app's own proxy first, api.quran.com only when that fails"],
+      ["fail", "every failure kept, so a screen can name the host and the status"],
+      ["cache", "answers kept 24 hours, deleted after 6 days, per device and never bundled"],
+      ["text", "QF markup into paragraphs, with tags and footnote markers gone"]
+    ],
+    madyan_arabic_normalize: [
+      ["strip", "tashkeel, Quranic marks, dagger alef, tatweel and waqf marks off the key"],
+      ["fold", "ya and ta-marbuta folded, and every alef form dropped from both sides"],
+      ["ranges", "the match mapped back to offsets in the dotted text, so the highlight covers it"],
+      ["digits", "Arabic-Indic and Persian digits both ways, and references like ٢:٢٥٥"],
+      ["dates", "month and weekday names from intl, in Arabic, after one init call"]
+    ],
+    madyan_hijri_calendar: [
+      ["convert", "Umm al-Qura from the Gregorian date, marked as approximate"],
+      ["names", "one Arabic table for the twelve months, with the hamza where it belongs"],
+      ["start", "the first Gregorian day of the Hijri month that holds a date"],
+      ["grid", "the 29 or 30 days of that month, in columns that start on Saturday"]
+    ],
+    madyan_connectivity: [
+      ["probe", "a real request to a host you choose, not whether the wifi is up"],
+      ["answer", "one boolean and a stream, from the probe and the route changes together"],
+      ["linux", "the startup failure when there is no NetworkManager, swallowed"]
+    ],
+    madyan_notifications: [
+      ["claim", "one row per user on first open, not one row per user at publish"],
+      ["merge", "server rows and device rows, newest first, and one unread count"],
+      ["fail", "a broken local source never empties the list; a broken server still shows what loaded"],
+      ["bell", "the unread badge, hidden at zero and 9+ past nine"],
+      ["list", "loading, error, empty and rows, with the icon and time label passed in"]
+    ],
+    madyan_status_banner: [
+      ["open", "the strip opens when the condition turns on and starts a 5 second timer"],
+      ["fold", "then it folds into a corner chip and does not reopen by itself"],
+      ["tap", "the chip opens it, the strip folds it, the action fires without folding"]
+    ],
+    madyan_theme_reveal: [
+      ["capture", "the screen taken once, before the theme changes"],
+      ["rebuild", "the app rebuilt under the new theme, with no widget built twice"],
+      ["reveal", "the old capture painted on top with a growing circle cut out of it"],
+      ["origin", "the circle starts at the control that was touched, or the middle"]
     ]
   },
   vibe: {

@@ -141,7 +141,7 @@
     var sw = Math.min(150, Math.floor((lane - (n0 - 1) * gap) / n0));
     var total = n0 * sw + (n0 - 1) * gap;
     var narrow = window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
-    var x0 = 250 + (lane - total) / 2, y = 396, hh = narrow ? 76 : 132;
+    var x0 = 250 + (lane - total) / 2, y = 396, hh = narrow ? 76 : (n0 > 4 ? 156 : 132);
     out += R(120, 170, 760, 560, '#0a1019', '#22303f', 1);
     for (var i = 0; i < 26; i++) out += L(126, 196 + i * 20, 874, 196 + i * 20, '#0f1620', 1);
     out += L(120, 170, 880, 170, '#2f3a24', 1);
