@@ -201,6 +201,7 @@
   /* ---------- the card: what is open ---------- */
 
   function itemsOf(b, room) {
+    if (!room) return [];
     if (room.items) return room.items;
     var list = (b.id === 'kayan' ? C.kayan : C.vibe).features, out = [];
     (room.caps || []).forEach(function (nm) {
@@ -337,14 +338,20 @@
     card.innerHTML = state.open < 0 ? cardIndex(rooms, b) : cardRoom(b, rooms, state.open, form);
     sizeCard(state.open < 0 ? 0 : itemsOf(b, rooms[state.open]).length);
 
+    /* a data-room index is only good while the plan it came from is the plan
+       on screen: a part left over from the route before this one can still fire
+       a hover, and its index belongs to that building's rooms, not these. */
+    function roomAt(i) { return (i >= 0 && i < rooms.length) ? rooms[i] : null; }
     function hubText() {
       var t = root.querySelector('.hub-t');
       if (!t) return;
-      t.textContent = state.hover > -1 ? rooms[state.hover].name : 'the spindle';
+      var r = roomAt(state.hover);
+      t.textContent = r ? r.name : 'the spindle';
     }
     function paint() {
       Array.prototype.forEach.call(root.querySelectorAll('[data-room]'), function (el) {
         var i = +el.getAttribute('data-room');
+        if (!roomAt(i)) return;
         el.classList.toggle('is-open', i === state.open);
         el.classList.toggle('is-hover', i === state.hover && i !== state.open);
         if (el.tagName === 'BUTTON') el.setAttribute('aria-pressed', i === state.open ? 'true' : 'false');
@@ -352,6 +359,7 @@
       hubText();
     }
     function setOpen(i) {
+      if (!roomAt(i)) return;
       if (i === state.open && rooms.length > 1) i = -1;
       state.open = i;
       card.innerHTML = i < 0 ? cardIndex(rooms, b) : cardRoom(b, rooms, i, form);
@@ -385,8 +393,9 @@
     });
     function hoverOn(e) {
       var t = e.target.closest && e.target.closest('.rm');
-      if (!t) return;
-      state.hover = +t.getAttribute('data-room');
+      if (!t || !root.contains(t)) return;
+      var i = +t.getAttribute('data-room');
+      state.hover = roomAt(i) ? i : -1;
       paint();
     }
     function hoverOff(e) {
@@ -399,7 +408,6 @@
     root.addEventListener('mouseout', hoverOff);
     root.addEventListener('focusin', hoverOn);
     root.addEventListener('focusout', hoverOff);
-    if (state.open !== 0) card.innerHTML = state.open < 0 ? cardIndex(rooms, b) : cardRoom(b, rooms, state.open, form);
     paint();
   }
 
