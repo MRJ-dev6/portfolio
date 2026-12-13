@@ -411,12 +411,17 @@
      break apart as the surface moves, which is what a reflection on
      water actually does. Every additive thing here stays dimmer than the
      buildings: his seventeen are still the only lit thing. */
-  var SEA = null, SEA_AMP = 0.150, SEA_BASE = 0x0f2233;
+  var SEA = null, SEA_AMP = 0.100, SEA_BASE = 0x0f2233;
+  var SEA_TMP = null;
 
+  /* the swell stays shallow on purpose. The surface sits at 0.13 and the
+     ground plane is at 0, so a deep trough punched through the water and
+     the near-black ground showed up as black blobs drifting on it. Keep
+     the trough above the ground and the water reads as one surface. */
   function seaH(x, z, t) {
-    return 0.070 * Math.sin(x * 0.52 + t * 0.46)
-         + 0.050 * Math.sin(z * 0.44 - t * 0.34)
-         + 0.030 * Math.sin((x + z) * 0.83 + t * 0.61);
+    return 0.044 * Math.sin(x * 0.52 + t * 1.60)
+         + 0.032 * Math.sin(z * 0.44 - t * 1.35)
+         + 0.020 * Math.sin((x + z) * 0.83 + t * 2.10);
   }
 
   function waterfront(lampSpots) {
@@ -428,8 +433,12 @@
 
     /* the surface: one colour, and a swell that only shades it */
     var geo = new THREE.PlaneGeometry(X2 - X1, Z2 - Z1, 96, 28);
-    var sea = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
-      color: SEA_BASE, vertexColors: true, flatShading: true }));
+    /* unlit on purpose. Lit, every facet of the swell turned away from
+       the light and the water broke into ink blots; the colour ramp
+       below is the whole of its shading, so the swell reads as one
+       smooth surface moving. */
+    var sea = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: SEA_BASE, vertexColors: true }));
     sea.rotation.x = -Math.PI / 2;
     sea.position.set((X1 + X2) / 2, Y, ZC);
     root.add(sea);
@@ -458,7 +467,8 @@
 
     var P = [];
     function blob(x, z, w, len, c, s, sp) {
-      P.push({ x: x, z: z, w: w, len: len, c: c, s: s, sp: sp || 0.3, ph: gr() * 6.283 });
+      P.push({ x: x, z: z, w: w, len: len, c: c, s: s, sp: sp || 0.3, ph: gr() * 6.283,
+               col: new THREE.Color(c).multiplyScalar(s) });
     }
 
     /* the lamps above, coming back as a column broken by the swell */
@@ -498,9 +508,27 @@
       depthWrite: false, blending: THREE.AdditiveBlending }), P.length, true);
     dashes.frustumCulled = false; root.add(dashes);
     P.forEach(function (d, i) {
-      place(dashes, i, d.x, 0.30, d.z, d.w, 1, d.len, 0, new THREE.Color(d.c).multiplyScalar(d.s));
+      place(dashes, i, d.x, 0.30, d.z, d.w, 1, d.len, 0, d.col);
     });
     dashes.instanceMatrix.needsUpdate = true;
+
+    /* wave fronts travelling in to the shore. This is the part that says
+       moving water in one look: a line of light arrives, fades, and the
+       next one comes behind it, slowly, all the way across. */
+    var W = [];
+    for (var wi = 0; wi < 26; wi++) {
+      var ws = 0.12 + gr() * 0.13;
+      W.push({ x: -40 + gr() * 80, z0: gr() * 1.0, w: 22 + gr() * 22,
+               len: 1.3 + gr() * 1.3, s: ws, sp: 1.6 + gr() * 1.2,
+               col: new THREE.Color(0xbcd8ea).multiplyScalar(ws) });
+    }
+    var fronts = inst(FLAT, new THREE.MeshBasicMaterial({ map: SOFT, transparent: true,
+      depthWrite: false, blending: THREE.AdditiveBlending }), W.length, true);
+    fronts.frustumCulled = false; root.add(fronts);
+    W.forEach(function (w, i) {
+      place(fronts, i, w.x, 0.31, Z1 + 1, w.w, 1, w.len, 0, w.col);
+    });
+    fronts.instanceMatrix.needsUpdate = true;
 
     /* the waterline: a thin bright edge at the foot of the wall */
     var edge = new THREE.Mesh(new THREE.PlaneGeometry(X2 - X1, 0.12),
@@ -510,8 +538,9 @@
     edge.rotation.x = -Math.PI / 2; edge.position.set((X1 + X2) / 2, 0.305, Z1 + 0.15);
     root.add(edge);
 
+    SEA_TMP = new THREE.Color();
     SEA = { geo: geo, pos: pos, base: pos.array.slice(0), dashes: dashes, P: P,
-            t: 0, o: new THREE.Object3D() };
+            fronts: fronts, W: W, z1: Z1, span: Z2 - Z1 - 2.4, t: 0, o: new THREE.Object3D() };
     stepWater(0);
   }
 
@@ -522,10 +551,14 @@
     var n = SEA.pos.count, i, wx, wz, h, k, d;
     for (i = 0; i < n; i++) {
       wx = b[i * 3]; wz = 46.1 - b[i * 3 + 1];
-      h = seaH(wx, wz, t);
+      var damp = 0.42 + 0.58 * Math.min(1, Math.max(0, (wz - 28.2) / 9));
+      h = seaH(wx, wz, t) * damp;
       a[i * 3 + 2] = h;
-      k = 0.5 + 0.5 * (h / SEA_AMP);
-      d = (0.86 + 0.30 * k) * (1 - 0.28 * Math.min(1, Math.max(0, (wz - 28.2) / 34)));
+      k = 0.5 + 0.5 * (h / (SEA_AMP * damp));
+      /* k squared: the light sits on the crests and the troughs stay
+         dark, so the swell reads as bands travelling rather than as a
+         flat blue sheet. */
+      d = (0.70 + 0.80 * k * k) * (1 - 0.34 * Math.min(1, Math.max(0, (wz - 28.2) / 34)));
       col[i * 3] = d; col[i * 3 + 1] = d; col[i * 3 + 2] = d;
     }
     SEA.pos.needsUpdate = true;
@@ -534,12 +567,28 @@
     var o = SEA.o, g;
     for (i = 0; i < SEA.P.length; i++) {
       g = SEA.P[i];
-      o.position.set(g.x + Math.sin(t * g.sp + g.ph) * 0.30, 0.30, g.z);
-      o.scale.set(g.w * (0.90 + 0.16 * Math.sin(t * 0.55 + g.ph)), 1,
-                  g.len * (0.90 + 0.14 * Math.sin(t * 0.47 + g.ph * 1.3)));
+      var pulse = 0.42 + 0.58 * Math.sin(t * (0.75 + g.sp * 1.4) + g.ph);
+      if (pulse < 0.12) pulse = 0.12;
+      o.position.set(g.x + Math.sin(t * g.sp * 2.4 + g.ph) * 2.2, 0.30, g.z + Math.sin(t * g.sp * 1.7 + g.ph * 1.7) * 0.9);
+      o.scale.set(g.w * (0.86 + 0.34 * Math.sin(t * 0.8 + g.ph)), 1,
+                  g.len * (0.45 + 1.05 * pulse));
       o.updateMatrix(); SEA.dashes.setMatrixAt(i, o.matrix);
+      SEA_TMP.copy(g.col).multiplyScalar(pulse);
+      SEA.dashes.setColorAt(i, SEA_TMP);
     }
     SEA.dashes.instanceMatrix.needsUpdate = true;
+    if (SEA.dashes.instanceColor) SEA.dashes.instanceColor.needsUpdate = true;
+    for (i = 0; i < SEA.W.length; i++) {
+      g = SEA.W[i];
+      var prog = ((g.z0 + t * g.sp) % SEA.span) / SEA.span;
+      o.position.set(g.x, 0.31, SEA.z1 + 1.4 + SEA.span * (1 - prog));
+      o.scale.set(g.w * (0.94 + 0.08 * Math.sin(t * 0.6 + i)), 1, g.len);
+      o.updateMatrix(); SEA.fronts.setMatrixAt(i, o.matrix);
+      SEA_TMP.copy(g.col).multiplyScalar(0.25 + 1.15 * Math.sin(prog * Math.PI));
+      SEA.fronts.setColorAt(i, SEA_TMP);
+    }
+    SEA.fronts.instanceMatrix.needsUpdate = true;
+    if (SEA.fronts.instanceColor) SEA.fronts.instanceColor.needsUpdate = true;
   }
 
   function ground() {
@@ -698,11 +747,11 @@
     root.add(pt); root.add(pc);
 
     /* three boats out on the water, one lantern each */
-    var hull = inst(new THREE.BoxGeometry(1.5, 0.34, 4.2), lam(0x1c2532), 3);
+    var hull = inst(new THREE.BoxGeometry(1.5, 0.34, 4.2), lam(0x37485e), 3);
     var lamp = inst(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: 0xffd7a0 }), 3);
     [[-14, 34, 0.4], [6.5, 40, -0.7], [22, 33.5, 1.2]].forEach(function (b, i) {
-      place(hull, i, b[0], 0.2, b[1], 1, 1, 1, b[2]);
-      place(lamp, i, b[0], 0.62, b[1], 1, 1, 1, 0);
+      place(hull, i, b[0], 0.34, b[1], 1, 1, 1, b[2]);
+      place(lamp, i, b[0], 0.78, b[1], 1, 1, 1, 0);
     });
     hull.instanceMatrix.needsUpdate = true; lamp.instanceMatrix.needsUpdate = true;
     root.add(hull); root.add(lamp);
@@ -1239,7 +1288,7 @@
       vel.az *= 0.94; vel.el *= 0.94; updateCam();
     }
     if (dt && !reduced && LIFE) stepLife(dt);
-    if (dt && !reduced) stepWater(dt);
+    if (dt) stepWater(dt);   // slow surface water survives reduced motion: it is the camera that hurts
     updateCam();
     renderer.render(scene, camera);
     // keep the frame budget: if we are slow, render fewer pixels

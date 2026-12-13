@@ -54,6 +54,71 @@
     jobs = [];
   }
 
+  /* ---------- the voice ------------------------------------------------
+     The guide says its lines out loud, in English, while they type. It
+     uses the browser's own speech synthesis: no asset, works offline,
+     and nothing waits on it. A browser will not speak before a gesture,
+     so the chip is the gesture: tap it once and the line it is on is
+     spoken, then every line after it. Mute is remembered. If speech is
+     missing or refused, the tour runs exactly as it did without it. */
+  var VKEY = 'mrj.tour.voice';
+  var voiceOn = true, voicePick = null, voiceChip = null, voiceHint = 0;
+  try { if (localStorage.getItem(VKEY) === '0') voiceOn = false; } catch (e) {}
+
+  function hasSpeech() { return !!(window.speechSynthesis && window.SpeechSynthesisUtterance); }
+
+  function chooseVoice() {
+    if (!hasSpeech()) return null;
+    var all = window.speechSynthesis.getVoices() || [];
+    var en = all.filter(function (v) { return /^en/i.test(v.lang || ''); });
+    if (!en.length) return null;
+    var want = [/daniel/i, /serena/i, /arthur/i, /oliver/i, /google uk english male/i,
+                /samantha/i, /alex/i, /karen/i, /google us english/i, /google uk english/i];
+    for (var i = 0; i < want.length; i++) {
+      for (var j = 0; j < en.length; j++) if (want[i].test(en[j].name || '')) return en[j];
+    }
+    var local = en.filter(function (v) { return v.localService; });
+    return local[0] || en[0];
+  }
+  if (hasSpeech()) {
+    window.speechSynthesis.onvoiceschanged = function () { voicePick = chooseVoice(); };
+  }
+
+  function hush() { if (hasSpeech()) { try { window.speechSynthesis.cancel(); } catch (e) {} } }
+
+  function speak(text) {
+    if (!voiceOn || !hasSpeech() || !text) return;
+    if (!voicePick) voicePick = chooseVoice();
+    hush();
+    var u = new SpeechSynthesisUtterance(text);
+    if (voicePick) u.voice = voicePick;
+    u.lang = (voicePick && voicePick.lang) || 'en-GB';
+    u.rate = 0.9;          /* slower than default, so it sits with the typing */
+    u.pitch = 0.92;
+    u.volume = 1;
+    try { window.speechSynthesis.speak(u); } catch (e) { return; }
+    /* a browser that needs a gesture accepts the call and stays silent */
+    voiceHint = setTimeout(function () {
+      if (!running || !voiceOn || !hasSpeech()) return;
+      if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) paintVoice('tap for voice');
+    }, 700);
+  }
+
+  function paintVoice(label) {
+    if (!voiceChip) return;
+    voiceChip.innerHTML = label
+      ? label
+      : (voiceOn ? 'voice <b>on</b>' : 'voice <b>off</b>');
+  }
+
+  function toggleVoice() {
+    voiceOn = !voiceOn;
+    try { localStorage.setItem(VKEY, voiceOn ? '1' : '0'); } catch (e) {}
+    paintVoice();
+    if (!voiceOn) hush();
+    else if (running) speak(BEATS[i].text);      /* the tap is the gesture */
+  }
+
   /* ---------- the camera ---------- */
 
   function guideCam() {
@@ -125,6 +190,7 @@
     later(function () {
       if (running && window.TOWN && window.TOWN.glow) window.TOWN.glow(b.glow || null);
     }, reduce ? 0 : 620);
+    speak(b.text);
     say(b.text, function () {
       if (!running) return;
       later(function () { playBeat(k + 1); }, b.hold);
@@ -169,16 +235,23 @@
     chipEl.innerHTML = 'skip the tour <b aria-hidden="true">&rarr;</b>';
     chipEl.addEventListener('click', function () { handBack(); });
 
+    voiceChip = document.createElement('button');
+    voiceChip.type = 'button';
+    voiceChip.className = 'tour-voice';
+    voiceChip.addEventListener('click', toggleVoice);
+
     document.body.appendChild(stepEl);
     document.body.appendChild(bubbleEl);
+    document.body.appendChild(voiceChip);
     document.body.appendChild(chipEl);
+    paintVoice();
   }
 
   function teardown() {
-    [stepEl, bubbleEl, chipEl].forEach(function (el) {
+    [stepEl, bubbleEl, voiceChip, chipEl].forEach(function (el) {
       if (el && el.parentNode) el.parentNode.removeChild(el);
     });
-    stepEl = bubbleEl = lineEl = srEl = chipEl = null;
+    stepEl = bubbleEl = lineEl = srEl = chipEl = voiceChip = null;
   }
 
   /* ---------- the handback ---------- */
@@ -188,6 +261,8 @@
     running = false;
     handing = true;
     stopJobs();
+    hush();
+    if (voiceHint) clearTimeout(voiceHint);
     try { localStorage.setItem(KEY, '1'); } catch (e) {}
     window.removeEventListener('keydown', onKey);
     window.removeEventListener('hashchange', onHash);
