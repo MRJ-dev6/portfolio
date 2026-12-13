@@ -30,13 +30,13 @@
 
   /* Every line here is his: the town, the work, and what is inside it. */
   var BEATS = [
-    { text: 'This is J. My town.', cam: 'guide', hold: 800 },
-    { text: 'I build Flutter apps here, mostly at night, in Cairo.', cam: 'guide', hold: 750 },
-    { text: 'Every building is something I shipped.', cam: 'mid', hold: 750 },
-    { text: 'VIBE. The music player.', cam: 'high', glow: 'vibe', hold: 700 },
-    { text: 'MADYAN. The Quran app.', cam: 'high', glow: 'madyan', hold: 700 },
-    { text: 'Fifteen packages came out of them.', cam: 'high', glow: null, hold: 700 },
+    { text: 'This is J. I\'m Mohamed Alaa.', cam: 'guide', hold: 800 },
+    { text: 'I ship Flutter apps, then open-source the parts that were hard.', cam: 'guide', hold: 750 },
+    { text: 'VIBE. A music player for Linux.', cam: 'high', glow: 'vibe', hold: 700 },
+    { text: 'MADYAN. A Quran app.', cam: 'high', glow: 'madyan', hold: 700 },
+    { text: 'Fifteen packages came out of them, on pub.dev.', cam: 'high', glow: null, hold: 700 },
     { text: 'Kayan, the assistant inside VIBE, ships with it.', cam: 'high', glow: 'kayan', hold: 800 },
+    { text: 'Every building here is something I shipped.', cam: 'mid', glow: null, hold: 750 },
     { text: 'Turn it. Open any building.', cam: 'home', glow: null, hold: 900 }
   ];
 
@@ -67,7 +67,7 @@
      clip. A clip that will not load is a silent beat, never a stuck one -
      the beat falls back to the plain hold. */
   var VKEY = 'mrj.tour.voice';
-  var VOICE_V = 'bac70a24';            /* stamped by stamp.py */
+  var VOICE_V = 'd792e69e';            /* stamped by stamp.py */
   var NCLIPS = 8;
   var voiceOn = false, voiceTap = false, voiceChip = null;
   var player = null, warm = null, beat = null;

@@ -713,7 +713,7 @@ html.tour-on .stage { pointer-events: none; }
   background: rgba(10, 15, 24, 0.9); border: 1px solid #243244;
   box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
   font: 400 19px/1.45 var(--sans, sans-serif); color: #eef3fa;
-  min-height: 104px;              /* held open, so typing never resizes it */
+  min-height: 116px;              /* held open at the longest line, so typing never resizes it */
   animation: tour-in 480ms ease-out both;
 }
 .bubble .who {
@@ -757,7 +757,9 @@ html.tour-on .stage { pointer-events: none; }
 @media (max-width: 700px) {
   .tour-step { left: 16px; top: 62px; }
   .bubble {
-    left: 14px; right: 14px; width: auto; bottom: 74px;
+    /* clears the voice chip under it: three lines of the longest line
+       still end above the chip rather than behind it */
+    left: 14px; right: 14px; width: auto; bottom: 106px;
     padding: 14px 16px 16px; font-size: 16px; line-height: 1.5; min-height: 116px;
   }
   .bubble::after { display: none; }
