@@ -293,7 +293,7 @@
   function startTown() {
     if (!window.TOWN) return;
     if (!hasWebGL()) { root.classList.add('no-webgl'); return; }
-    import('./assets/three.module.min.js').then(function (mod) {
+    import('./assets/three.module.min.js?v=2992ecd7').then(function (mod) {
       var ok = window.TOWN.boot(mod, {
         reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
         mobile: matchMedia('(max-width: 720px)').matches

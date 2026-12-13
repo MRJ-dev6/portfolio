@@ -11,7 +11,7 @@
   font-style: normal;
   font-weight: 300 700;
   font-display: swap;
-  src: url("assets/fonts/space-grotesk-latin.woff2") format("woff2");
+  src: url("assets/fonts/space-grotesk-latin.woff2?v=cbee7234") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -19,7 +19,7 @@
   font-style: normal;
   font-weight: 100 800;
   font-display: swap;
-  src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  src: url("assets/fonts/jetbrains-mono-latin.woff2?v=340e696a") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -461,6 +461,23 @@ html.no-webgl .hero { max-width: 520px; }
 @media (prefers-reduced-motion: reduce) {
   html.on-page #view { animation: none; }
   * { scroll-behavior: auto !important; }
+}
+
+/* short screens: the bottom of the left column gives way so it never runs
+   into the words above it. The town keeps its size; only the column under
+   the name gets shorter. */
+@media (max-height: 820px) {
+  .hero-foot { bottom: calc(var(--rail-h) + 20px); }
+  .hf-line { margin-bottom: 12px; }
+  .hf-facts { gap: 3px; }
+}
+@media (max-height: 745px) {
+  .hf-facts { display: none; }
+  .hf-line { font-size: 14px; margin-bottom: 12px; }
+  .hf-links { margin-top: 0; }
+}
+@media (max-height: 660px) {
+  .hero-foot { display: none; }
 }
 
 /* the full index opens in two columns over the town */
