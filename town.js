@@ -1,0 +1,787 @@
+/* ============================================================
+   town.js — Mohamed's town, drawn in three.js.
+
+   Seventeen buildings. Each one is built by hand from boxes,
+   cylinders and roofs so its shape says what is inside it:
+   a record on its face for the player, a queue of crates at the
+   door of the limiter, 114 windows for the surah index.
+
+   Two districts either side of one street: VIBE to the north,
+   MADYAN to the south. Kayan is a lit room bolted onto the player,
+   because it ships inside it.
+
+   The camera orbits the town all the way round. Drag to turn it,
+   click a building to open its page. Nothing here is loaded until
+   the first paint is done.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var CITY = window.CITY;
+  var BASE = 0.24;              // buildings stand on the district plates
+  var THREE = null;             // filled in by init()
+
+  var PAL = {
+    bg: 0x070b13, ground: 0x090e16, plate: 0x101824, plateTop: 0x141d2b,
+    road: 0x0b111a, curb: 0x22303f,
+    body: 0x151e2b, body2: 0x1a2432, roof: 0x202c3c, trim: 0x2b3a4d,
+    lime: 0xc9f24d, warm: 0xffcf94, cool: 0x8ad6ff, dim: 0x1b2432
+  };
+
+  /* ---------- small geometry helpers ---------- */
+
+  function box(g, w, h, d, x, y, z, mat, ry) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y + h / 2, z);
+    if (ry) m.rotation.y = ry;
+    g.add(m); return m;
+  }
+  function put(g, geo, mat, x, y, z) {
+    var m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    g.add(m); return m;
+  }
+  function cyl(g, rt, rb, h, seg, x, y, z, mat) {
+    var m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+    m.position.set(x, y + h / 2, z);
+    g.add(m); return m;
+  }
+  function torus(r, t, arc) {
+    return new THREE.TorusGeometry(r, t, 6, 30, arc || Math.PI * 2);
+  }
+  function prismGeo(w, h, d) {          // gable roof, ridge along z
+    var hw = w / 2, hd = d / 2;
+    var v = [-hw, 0, -hd, hw, 0, -hd, 0, h, -hd, -hw, 0, hd, hw, 0, hd, 0, h, hd];
+    var idx = [0, 2, 1, 3, 4, 5, 0, 1, 4, 0, 4, 3, 0, 3, 5, 0, 5, 2, 1, 2, 5, 1, 5, 4];
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+  }
+  function gable(g, w, h, d, x, y, z, mat) {
+    return put(g, prismGeo(w, h, d), mat, x, y, z);
+  }
+
+  /* ---------- windows: one instanced mesh for the whole town ---------- */
+
+  var WIN = [], _o = null, CUR = { gm: null };
+
+  function win(x, y, z, w, h, d, ry, color) {
+    _o.position.set(x, y, z);
+    _o.rotation.set(0, ry || 0, 0);
+    _o.scale.set(w, h, d);
+    _o.updateMatrix();
+    WIN.push({ m: _o.matrix.clone().premultiply(CUR.gm), c: new THREE.Color(color) });
+  }
+  // a grid of windows on one facade. face: 'z+','z-','x+','x-'
+  function grid(face, x, y, z, w, h, cols, rows, ww, wh, fn) {
+    var gx = (w - cols * ww) / (cols + 1), gy = (h - rows * wh) / (rows + 1);
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        var lx = -w / 2 + gx + ww / 2 + c * (ww + gx);
+        var ly = y + gy + wh / 2 + r * (wh + gy);
+        var col = fn ? fn(c, r) : PAL.dim;
+        if (!col) continue;
+        if (face === 'z+') win(x + lx, ly, z + 0.05, ww, wh, 0.1, 0, col);
+        else if (face === 'z-') win(x + lx, ly, z - 0.05, ww, wh, 0.1, 0, col);
+        else if (face === 'x+') win(x + 0.05, ly, z + lx, 0.1, wh, ww, 0, col);
+        else win(x - 0.05, ly, z + lx, 0.1, wh, ww, 0, col);
+      }
+    }
+  }
+  function lights(g, n, r, y0, y1, len, ww, hh) {   // slit windows round a cylinder
+    for (var i = 0; i < n; i++) {
+      var a = (i / n) * Math.PI * 2;
+      win(Math.sin(a) * r, y0, Math.cos(a) * r, ww, hh, 0.1, a, i % 3 ? PAL.dim : PAL.warm);
+    }
+  }
+
+  /* ---------- the seventeen forms ---------- */
+
+  var FORMS = {};
+
+  FORMS.vibe = function (g, M) {
+    box(g, 7.6, 0.5, 6.6, 0, 0, 0, M.trim);                  // plinth
+    cyl(g, 2.9, 3.1, 7.0, 30, 0, 0.5, 0, M.body);            // the tower
+    // a record stood on its face
+    var disc = put(g, new THREE.CylinderGeometry(2.35, 2.35, 0.24, 40), M.body2, 0, 3.6, 2.9);
+    disc.rotation.x = Math.PI / 2;
+    put(g, torus(1.75, 0.045), M.trim, 0, 3.6, 3.05);
+    put(g, torus(1.15, 0.04), M.trim, 0, 3.6, 3.06);
+    win(0, 3.6, 3.1, 0.36, 0.36, 0.06, 0, PAL.lime);          // the spindle
+    // lit windows round the tower, two bands
+    for (var b = 0; b < 2; b++) {
+      for (var i = 0; i < 14; i++) {
+        var a = (i / 14) * Math.PI * 2;
+        if (Math.abs(a) < 0.35) continue;                     // leave the record clear
+        win(Math.sin(a) * 3.02, 1.9 + b * 3.0, Math.cos(a) * 3.02, 0.34, 1.5, 0.1, a,
+          (i * 7 + b * 3) % 5 === 0 ? PAL.warm : PAL.dim);
+      }
+    }
+    cyl(g, 1.55, 1.75, 0.9, 26, 0, 7.5, 0, M.roof);           // turntable cap
+    put(g, torus(1.6, 0.07), M.trim, 0, 8.4, 0);
+    win(0, 8.44, 0, 2.9, 0.09, 2.9, 0, PAL.lime);             // lit rim
+    cyl(g, 0.07, 0.07, 1.5, 6, 0, 8.5, 0, M.trim);
+    win(0, 10.0, 0, 0.22, 0.22, 0.22, 0, PAL.lime);
+  };
+
+  FORMS.kayan = function (g, M) {
+    box(g, 1.5, 1.0, 1.2, -2.05, 1.5, 0.2, M.trim);           // the bridge into the player
+    box(g, 3.0, 2.9, 2.9, 0, 0, 0, M.body2);                  // the lit room
+    box(g, 3.4, 0.22, 3.3, 0, 2.9, 0, M.roof);
+    ['z+', 'z-', 'x+', 'x-'].forEach(function (f) {
+      if (f === 'z+') grid('z+', 0, 0.55, 1.45, 2.5, 1.8, 2, 1, 1.0, 1.5, function () { return PAL.lime; });
+      if (f === 'z-') grid('z-', 0, 0.55, -1.45, 2.5, 1.8, 2, 1, 1.0, 1.5, function () { return PAL.warm; });
+      if (f === 'x+') grid('x+', 1.5, 0.55, 0, 2.4, 1.8, 2, 1, 0.9, 1.5, function () { return PAL.lime; });
+      if (f === 'x-') grid('x-', -1.5, 0.55, 0, 2.4, 1.8, 2, 1, 0.9, 1.5, function () { return PAL.warm; });
+    });
+    cyl(g, 0.05, 0.05, 0.9, 5, 1.0, 3.1, -1.0, M.trim);
+    win(1.0, 4.1, -1.0, 0.18, 0.18, 0.18, 0, PAL.lime);
+  };
+
+  FORMS.analysis = function (g, M) {                          // roof bars set to the tempo
+    box(g, 5.4, 2.4, 4.0, 0, 0, 0, M.body);
+    box(g, 5.6, 0.18, 4.2, 0, 2.4, 0, M.roof);
+    var bars = [1.3, 2.1, 3.0, 1.7, 2.6, 3.5, 2.2, 1.4, 2.7];
+    for (var i = 0; i < bars.length; i++) {
+      box(g, 0.4, bars[i], 3.2, -2.2 + i * 0.55, 2.58, 0, i % 3 === 1 ? M.roof : M.body2);
+      win(-2.2 + i * 0.55, 2.58 + bars[i] - 0.16, 1.62, 0.34, 0.14, 0.1, 0, i === 5 ? PAL.lime : PAL.warm);
+    }
+    grid('z+', 0, 0.4, 2.02, 4.2, 1.5, 4, 1, 0.6, 1.0, function (c) { return c === 2 ? PAL.lime : PAL.dim; });
+    win(0, 0.02, 2.03, 1.4, 0.06, 0.1, 0, PAL.warm);
+  };
+
+  FORMS.ipc = function (g, M) {                               // two blocks, one pipe
+    box(g, 2.3, 3.4, 3.0, -1.65, 0, 0, M.body);
+    box(g, 2.3, 2.4, 3.0, 1.65, 0, 0, M.body2);
+    box(g, 2.5, 0.16, 3.2, -1.65, 3.4, 0, M.roof);
+    box(g, 2.5, 0.16, 3.2, 1.65, 2.4, 0, M.roof);
+    var pipe = put(g, new THREE.CylinderGeometry(0.15, 0.15, 1.2, 12), M.trim, 0, 2.2, 0);
+    pipe.rotation.z = Math.PI / 2;
+    win(0, 2.2, 0, 1.1, 0.12, 0.12, 0, PAL.lime);
+    box(g, 0.5, 0.5, 0.5, -0.75, 1.95, 0, M.trim);
+    box(g, 0.5, 0.5, 0.5, 0.75, 1.95, 0, M.trim);
+    grid('z+', -1.65, 0.6, 1.52, 1.7, 2.2, 2, 2, 0.4, 0.5, function (c, r) { return r === 1 ? PAL.warm : PAL.dim; });
+    grid('z+', 1.65, 0.5, 1.52, 1.7, 1.4, 2, 1, 0.4, 0.6, function () { return PAL.dim; });
+  };
+
+  FORMS.limiter = function (g, M) {                           // stack of floors, queue at the door
+    box(g, 5.6, 1.3, 4.2, 0, 0, 0, M.body);
+    box(g, 4.0, 1.0, 3.2, 0, 1.3, 0, M.body2);
+    box(g, 2.9, 0.9, 2.5, 0, 2.3, 0, M.body);
+    box(g, 1.9, 0.8, 1.8, 0, 3.2, 0, M.body2);
+    box(g, 2.1, 0.14, 2.0, 0, 4.0, 0, M.roof);
+    for (var i = 0; i < 5; i++) {                             // the queue
+      box(g, 0.5, 0.5, 0.5, -1.5 + i * 0.75, 0, 2.55, M.trim);
+      win(-1.5 + i * 0.75, 0.36, 2.81, 0.3, 0.08, 0.06, 0, i === 0 ? PAL.lime : PAL.dim);
+    }
+    win(0, 0.02, 2.12, 1.5, 0.1, 0.06, 0, PAL.lime);          // the strip over the door
+    grid('z+', 0, 0.45, 2.12, 4.6, 0.6, 5, 1, 0.4, 0.3, function (c) { return c === 3 ? PAL.warm : PAL.dim; });
+    grid('z+', 0, 1.45, 1.62, 3.2, 0.5, 3, 1, 0.4, 0.3, function () { return PAL.dim; });
+  };
+
+  FORMS.downloader = function (g, M) {                        // the file arriving in segments
+    box(g, 5.8, 2.2, 3.2, 0, 0, 0, M.body);
+    for (var i = 0; i < 3; i++) {
+      var seg = put(g, prismGeo(1.9, 0.95, 3.3), M.roof, -1.93 + i * 1.93, 2.2, 0);
+      seg.material = i === 1 ? M.body2 : M.roof;
+    }
+    for (var s = 0; s < 6; s++) {                             // the spine of chunks
+      box(g, 0.46, 0.2, 0.46, -2.0 + s * 0.8, 3.15, 0, M.trim);
+      win(-2.0 + s * 0.8, 3.36, 0, 0.3, 0.05, 0.3, 0, s < 4 ? PAL.lime : PAL.dim);
+    }
+    box(g, 2.0, 0.55, 0.4, 0.4, 1.0, 1.75, M.trim);           // conveyor
+    for (var c = 0; c < 4; c++) win(-0.3 + c * 0.55, 1.06, 1.96, 0.4, 0.4, 0.08, 0, PAL.warm);
+    win(-1.9, 0.02, 1.62, 1.5, 1.5, 0.08, 0, PAL.lime);       // the bay door
+    grid('z+', 1.4, 0.4, 1.62, 2.0, 1.0, 2, 1, 0.6, 0.5, function () { return PAL.dim; });
+  };
+
+  FORMS.shortcut = function (g, M) {                          // one key, held up
+    box(g, 2.0, 5.4, 2.0, 0, 0, 0, M.body);
+    box(g, 2.2, 0.16, 2.2, 0, 5.4, 0, M.roof);
+    box(g, 1.3, 0.45, 1.3, 0, 5.56, 0, M.trim);               // the stem
+    box(g, 2.9, 0.8, 2.9, 0, 6.0, 0, M.body2);                // the keycap
+    win(0, 6.81, 0, 2.3, 0.06, 2.3, 0, PAL.lime);
+    box(g, 2.0, 0.12, 2.0, 0, 6.83, 0, M.roof);
+    win(0, 0.6, 1.02, 0.28, 3.6, 0.08, 0, PAL.warm);
+    win(0, 0.02, -1.02, 0.9, 0.9, 0.08, 0, PAL.dim);
+  };
+
+  FORMS.markdown = function (g, M) {                          // lines of text, some right to left
+    var rows = [
+      [-0.45, 4.5], [0.35, 3.9], [-0.2, 4.7], [0.55, 3.6], [0, 4.2], [0.25, 3.4], [-0.35, 2.6]
+    ];
+    for (var i = 0; i < rows.length; i++) {
+      var y = i * 0.63;
+      box(g, rows[i][1], 0.55, 3.0, rows[i][0], y, 0, i % 2 ? M.body2 : M.body);
+      win(rows[i][0] + (rows[i][0] > 0 ? rows[i][1] / 2 - 0.3 : -rows[i][1] / 2 + 0.3), y + 0.27, 1.53,
+        0.5, 0.18, 0.06, 0, i === 2 || i === 5 ? PAL.lime : PAL.dim);
+    }
+  };
+
+  FORMS.madyan = function (g, M) {                            // a dome with an open court
+    box(g, 7.6, 0.35, 7.2, 0, 0, 0, M.trim);
+    cyl(g, 3.7, 3.95, 3.1, 8, 0, 0.35, 0, M.body);
+    cyl(g, 2.95, 2.95, 0.5, 18, 0, 3.45, 0, M.roof);
+    put(g, new THREE.SphereGeometry(3.0, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.body2, 0, 3.95, 0);
+    cyl(g, 0.1, 0.1, 1.1, 6, 0, 6.85, 0, M.trim);
+    put(g, new THREE.SphereGeometry(0.3, 10, 8), M.trim, 0, 8.05, 0);
+    win(0, 8.05, 0, 0.34, 0.34, 0.34, 0, PAL.lime);
+    for (var i = 0; i < 8; i++) {                             // the arcade round the drum
+      var a = (i / 8) * Math.PI * 2 + 0.39;
+      if (Math.abs(Math.sin(a)) < 0.2 && Math.cos(a) > 0) continue;
+      win(Math.sin(a) * 3.85, 1.1, Math.cos(a) * 3.85, 0.7, 1.6, 0.12, a, i % 3 ? PAL.warm : PAL.dim);
+    }
+    win(0, 0.35, 3.98, 2.0, 2.7, 0.1, 0, PAL.lime);           // the door
+    box(g, 0.35, 3.0, 0.3, -1.15, 0.35, 4.0, M.trim);
+    box(g, 0.35, 3.0, 0.3, 1.15, 0.35, 4.0, M.trim);
+    cyl(g, 0.52, 0.64, 7.2, 10, -3.5, 0, 2.1, M.body2);       // the minaret
+    cyl(g, 0.72, 0.72, 0.22, 10, -3.5, 7.2, 2.1, M.roof);
+    put(g, new THREE.SphereGeometry(0.5, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.roof, -3.5, 7.4, 2.1);
+    win(-3.5, 7.5, 2.1, 0.2, 0.5, 0.2, 0, PAL.lime);
+    win(-3.5, 5.4, 2.1, 0.24, 0.6, 0.24, 0, PAL.warm);
+    box(g, 5.6, 1.5, 0.4, 0, 0, 4.5, M.trim);                 // the court wall
+    box(g, 0.4, 1.5, 2.2, -2.6, 0, 3.4, M.trim);
+    box(g, 0.4, 1.5, 2.2, 2.6, 0, 3.4, M.trim);
+    for (var w = 0; w < 5; w++) win(-2.0 + w * 1.0, 0.55, 4.72, 0.5, 0.6, 0.06, 0, PAL.dim);
+  };
+
+  FORMS.search = function (g, M) {                            // a wall of windows, one column lit
+    box(g, 5.0, 3.6, 3.6, 0, 0, 0, M.body);
+    box(g, 5.3, 0.22, 3.9, 0, 3.6, 0, M.roof);
+    box(g, 4.6, 0.18, 3.4, 0, 3.82, 0, M.body2);
+    grid('z+', 0, 0.35, 1.82, 4.2, 2.9, 7, 5, 0.36, 0.34, function (c, r) {
+      if (c === 3 && r < 3) return PAL.lime;                  // the match
+      return (c + r * 3) % 11 === 0 ? PAL.warm : PAL.dim;
+    });
+    grid('x+', 2.52, 0.4, 0, 2.9, 2.6, 5, 4, 0.34, 0.32, function (c, r) { return (c + r) % 5 === 0 ? PAL.dim : 0; });
+    win(0, 0.02, 1.83, 1.3, 0.07, 0.06, 0, PAL.warm);
+  };
+
+  FORMS.structure = function (g, M) {                         // 114 windows, one per surah
+    box(g, 5.4, 1.9, 4.4, 0, 0, 0, M.body);
+    box(g, 4.8, 2.3, 3.9, 0, 1.9, 0, M.body2);
+    box(g, 5.0, 0.18, 4.1, 0, 4.2, 0, M.roof);
+    grid('z+', 0, 2.0, 1.97, 4.3, 1.9, 19, 6, 0.15, 0.17, function (c, r) {
+      return (c === 4 && r === 5) || (c === 11 && r === 2) ? PAL.lime : 0x2b3a1c;
+    });
+    for (var b = 0; b < 3; b++) win(0, 0.35 + b * 0.5, 2.22, 4.2, 0.1, 0.06, 0, b === 1 ? PAL.lime : PAL.dim);
+    win(0, 0.02, 2.22, 1.6, 0.06, 0.06, 0, PAL.warm);
+  };
+
+  FORMS.qf = function (g, M) {                                // two doors, one round the back
+    box(g, 4.6, 3.2, 3.6, 0, 0, 0, M.body);
+    box(g, 4.9, 0.2, 3.9, 0, 3.2, 0, M.roof);
+    win(-0.9, 0.02, 1.82, 1.7, 2.5, 0.08, 0, PAL.lime);       // the front door
+    box(g, 0.28, 2.8, 0.24, -1.85, 0.02, 1.86, M.trim);
+    box(g, 0.28, 2.8, 0.24, 0.05, 0.02, 1.86, M.trim);
+    win(1.35, 0.02, 1.82, 0.95, 1.55, 0.08, 0, PAL.warm);     // the way round the back
+    cyl(g, 1.05, 1.05, 4.4, 16, 1.5, 0, -1.4, M.body2);       // the cache
+    cyl(g, 1.25, 1.25, 0.22, 16, 1.5, 4.4, -1.4, M.roof);
+    put(g, torus(1.1, 0.05), M.trim, 1.5, 1.3, -1.4);
+    put(g, torus(1.1, 0.05), M.trim, 1.5, 2.4, -1.4);
+    put(g, torus(1.1, 0.05), M.trim, 1.5, 3.5, -1.4);
+    win(1.5, 4.55, -1.4, 1.7, 0.1, 1.7, 0, PAL.lime);
+    grid('z+', 0, 3.0, 1.82, 4.0, 0.4, 4, 1, 0.5, 0.18, function () { return PAL.dim; });
+  };
+
+  FORMS.normalize = function (g, M) {                         // the outer layer lifted off
+    box(g, 3.2, 3.2, 3.2, 0, 0, 0, M.body2);
+    var ox = 0.3, oy = 3.3, s = 4.0, t = 0.16, h = s / 2;
+    [-h, h].forEach(function (cx) {                           // the cage, lifted off the core
+      [-h, h].forEach(function (cz) { box(g, t, s, t, ox + cx, oy - h, cz, M.trim); });
+    });
+    [-h, h].forEach(function (cz) {
+      box(g, s, t, t, ox, oy - h, cz, M.trim);
+      box(g, s, t, t, ox, oy + h, cz, M.trim);
+    });
+    [-h, h].forEach(function (cx) {
+      box(g, t, t, s, ox + cx, oy - h, 0, M.trim);
+      box(g, t, t, s, ox + cx, oy + h, 0, M.trim);
+    });
+    grid('z+', 0, 0.4, 1.62, 2.4, 2.2, 3, 3, 0.4, 0.4, function (c, r) {
+      if (c === 1 && r === 2) return 0;                       // the mark that was folded away
+      return (c + r) % 2 ? PAL.dim : PAL.warm;
+    });
+    win(0, 0.02, 1.63, 1.1, 0.06, 0.06, 0, PAL.lime);
+  };
+
+  FORMS.hijri = function (g, M) {                             // a month of windows, a crescent
+    box(g, 4.9, 2.7, 3.7, 0, 0, 0, M.body);
+    box(g, 5.2, 0.18, 4.0, 0, 2.7, 0, M.roof);
+    box(g, 5.2, 0.4, 0.2, 0, 2.88, 1.9, M.body2);
+    box(g, 5.2, 0.4, 0.2, 0, 2.88, -1.9, M.body2);
+    box(g, 0.2, 0.4, 4.0, 2.5, 2.88, 0, M.body2);
+    box(g, 0.2, 0.4, 4.0, -2.5, 2.88, 0, M.body2);
+    grid('z+', 0, 0.35, 1.87, 4.2, 2.1, 7, 4, 0.42, 0.32, function (c, r) {
+      return (c === 0 && r === 3) ? PAL.lime : ((c + r) % 6 === 0 ? PAL.warm : PAL.dim);
+    });
+    var cr = put(g, torus(0.85, 0.14, Math.PI * 1.15), M.trim, 0, 4.0, 0.4);
+    cr.rotation.z = -0.5;
+    var cr2 = put(g, torus(0.85, 0.05, Math.PI * 1.15), M.trim, 0, 4.0, 0.5);
+    cr2.rotation.z = -0.5;
+    win(0, 4.0, 0.45, 0.9, 0.9, 0.06, 0, PAL.lime);
+    win(0, 0.02, 1.88, 1.4, 0.06, 0.06, 0, PAL.warm);
+  };
+
+  FORMS.connectivity = function (g, M) {                      // a mast, two lamps that disagree
+    box(g, 3.7, 2.8, 3.3, 0, 0, 0, M.body);
+    box(g, 4.0, 0.18, 3.6, 0, 2.8, 0, M.roof);
+    cyl(g, 0.07, 0.1, 5.4, 6, -1.1, 2.8, -1.1, M.trim);
+    for (var i = 0; i < 3; i++) {
+      var bar = box(g, 0.9, 0.06, 0.06, -1.1, 5.0 + i * 1.0, -1.1, M.trim);
+      bar.rotation.y = i * 0.7;
+      win(-1.1, 5.1 + i * 1.0, -1.1, 0.16, 0.16, 0.16, 0, i === 2 ? PAL.lime : PAL.dim);
+    }
+    win(0.6, 1.85, 1.67, 0.6, 0.6, 0.1, 0, PAL.lime);         // online
+    box(g, 0.6, 0.6, 0.12, 0.6, 0.9, 1.67, M.trim);           // offline
+    win(0.6, 0.9, 1.75, 0.5, 0.5, 0.06, 0, 0x101822);
+    win(0, 0.02, 1.67, 1.2, 0.06, 0.06, 0, PAL.warm);
+    grid('x-', -1.87, 0.5, 0, 2.2, 1.6, 2, 2, 0.5, 0.4, function () { return PAL.dim; });
+  };
+
+  FORMS.notifications = function (g, M) {                     // a badge on the roof, rows on the wall
+    box(g, 3.7, 3.0, 3.0, 0, 0, 0, M.body);
+    box(g, 4.0, 0.18, 3.3, 0, 3.0, 0, M.roof);
+    box(g, 1.05, 1.05, 1.05, 1.15, 3.18, 0.75, M.body2);      // the badge
+    win(1.15, 3.18, 1.29, 0.85, 0.85, 0.06, 0, PAL.lime);
+    win(1.15, 4.24, 0.75, 0.85, 0.06, 0.85, 0, PAL.lime);
+    for (var i = 0; i < 5; i++) {                             // the rows
+      box(g, 2.0, 0.3, 0.1, -0.55, 0.6 + i * 0.46, 1.53, M.trim);
+      win(-0.55, 0.6 + i * 0.46, 1.6, 1.7, 0.2, 0.05, 0, i === 4 ? PAL.lime : PAL.dim);
+    }
+    win(0, 0.02, 1.52, 1.0, 0.06, 0.06, 0, PAL.warm);
+  };
+
+  FORMS.banner = function (g, M) {                            // a banner, and the chip it folds into
+    box(g, 5.4, 1.9, 2.9, 0, 0, 0, M.body);
+    box(g, 5.7, 0.18, 3.2, 0, 1.9, 0, M.roof);
+    win(0, 1.0, 1.47, 4.9, 0.68, 0.08, 0, PAL.lime);          // the banner
+    grid('z+', 0, 0.3, 1.47, 4.6, 0.6, 6, 1, 0.4, 0.3, function () { return PAL.dim; });
+    box(g, 0.98, 0.98, 0.98, 3.6, 0, 1.3, M.body2);           // the chip it folds into
+    win(3.6, 0.12, 1.8, 0.8, 0.74, 0.06, 0, PAL.lime);
+    win(3.6, 0.98, 1.3, 0.8, 0.06, 0.8, 0, PAL.warm);
+  };
+
+  FORMS.reveal = function (g, M) {                            // a circle opening out of the corner
+    box(g, 4.3, 3.2, 3.4, 0, 0, 0, M.body);
+    box(g, 4.6, 0.2, 3.7, 0, 3.2, 0, M.roof);
+    var disc = put(g, new THREE.CylinderGeometry(1.35, 1.35, 0.2, 28), M.body2, -0.85, 1.7, 1.72);
+    disc.rotation.x = Math.PI / 2;
+    win(-0.85, 1.7, 1.84, 2.5, 2.5, 0.06, 0, PAL.lime);
+    put(g, torus(1.42, 0.07), M.trim, -0.85, 1.7, 1.86);
+    put(g, torus(2.0, 0.035), M.trim, -0.85, 1.7, 1.8);
+    win(1.5, 0.6, 1.72, 0.7, 1.6, 0.06, 0, PAL.warm);
+    win(0, 0.02, 1.72, 0.9, 0.06, 0.06, 0, PAL.dim);
+  };
+
+  /* ---------- the world ---------- */
+
+  var scene, camera, renderer, root, host, canvas;
+  var pickables = [], built = [];
+  var raycaster, ndc, raf = 0, running = false, lastT = 0;
+  var reduced = false, paused = false, hovered = null;
+  var cam = { az: 0.55, el: 0.62, dist: 70, target: null };
+  var vel = { az: 0, el: 0 }, idle = 0, pr = 1;
+
+  function lam(c) { return new THREE.MeshLambertMaterial({ color: c }); }
+  var EDGE_MAT = null;
+
+  function plate(x1, x2, z1, z2) {
+    var w = x2 - x1, d = z2 - z1, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.24, d), lam(PAL.plate));
+    m.position.set(cx, 0.12, cz); root.add(m);
+    var top = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.5, d - 0.5), lam(PAL.plateTop));
+    top.rotation.x = -Math.PI / 2; top.position.set(cx, 0.243, cz); root.add(top);
+  }
+  function strip(x1, x2, z1, z2, y, color) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), lam(color));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
+    root.add(m); return m;
+  }
+
+  function ground() {
+    var g = new THREE.Mesh(new THREE.PlaneGeometry(340, 340), lam(PAL.ground));
+    g.rotation.x = -Math.PI / 2; root.add(g);
+    // the two district blocks, and the street between them
+    plate(-21.6, -3.2, -9.0, 8.6);
+    plate(2.6, 19.4, -5.6, 20.4);
+    strip(-0.2, -0.2 + 0.1, 0, 0.1, 0.02, PAL.road);
+    strip(-3.2, 2.6, -12, 24, 0.03, PAL.road);
+    strip(-3.6, -3.2, -12, 24, 0.05, PAL.curb);
+    strip(2.6, 3.0, -12, 24, 0.05, PAL.curb);
+    for (var z2 = -9; z2 < 22; z2 += 4.4) strip(-1.6, -1.2, z2, z2 + 1.5, 0.05, 0x2c3d20);
+    // lanes inside the districts
+    strip(-21.4, -3.4, 3.1, 4.1, 0.253, PAL.road);
+    strip(2.8, 19.2, 10.4, 11.4, 0.253, PAL.road);
+    strip(2.8, 19.2, 15.4, 16.4, 0.253, PAL.road);
+    strip(6.9, 7.8, 4.4, 20.2, 0.253, PAL.road);
+    strip(12.4, 13.3, 4.4, 20.2, 0.253, PAL.road);
+    // the square at the crossing
+    var sq = new THREE.Mesh(new THREE.CircleGeometry(2.9, 36), lam(PAL.plate));
+    sq.rotation.x = -Math.PI / 2; sq.position.set(-0.3, 0.05, -7.4); root.add(sq);
+    var ring = new THREE.Mesh(torus(2.9, 0.07), lam(PAL.curb));
+    ring.rotation.x = Math.PI / 2; ring.position.set(-0.3, 0.08, -7.4); root.add(ring);
+    var basin = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 0.45, 22), lam(PAL.trim));
+    basin.position.set(-0.3, 0.23, -7.4); root.add(basin);
+    var water = new THREE.Mesh(new THREE.CircleGeometry(0.9, 22), lam(0x0d2a2a));
+    water.rotation.x = -Math.PI / 2; water.position.set(-0.3, 0.46, -7.4); root.add(water);
+    var jet = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.3, 8),
+      new THREE.MeshBasicMaterial({ color: PAL.lime }));
+    jet.position.set(-0.3, 1.15, -7.4); root.add(jet);
+    var cap = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshBasicMaterial({ color: PAL.lime }));
+    cap.position.set(-0.3, 1.85, -7.4); root.add(cap);
+  }
+
+  function props() {
+    var lamp = [], heads = [], trees = [], trunks = [];
+    for (var z = -10; z <= 22; z += 5.2) { lamp.push([-4.2, z]); lamp.push([3.6, z + 2.4]); }
+    for (var x = -19; x <= 18; x += 6.2) { lamp.push([x, 9.9]); }
+    var lampGeo = new THREE.BoxGeometry(0.13, 2.5, 0.13);
+    var headGeo = new THREE.BoxGeometry(0.42, 0.13, 0.42);
+    var im = new THREE.InstancedMesh(lampGeo, lam(PAL.trim), lamp.length);
+    var hm = new THREE.InstancedMesh(headGeo, new THREE.MeshBasicMaterial({ color: 0xffd7a0 }), lamp.length);
+    var d = new THREE.Object3D();
+    lamp.forEach(function (p, i) {
+      d.position.set(p[0], 1.25, p[1]); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); d.updateMatrix();
+      im.setMatrixAt(i, d.matrix);
+      d.position.set(p[0], 2.55, p[1]); d.updateMatrix(); hm.setMatrixAt(i, d.matrix);
+    });
+    root.add(im); root.add(hm);
+
+    var spots = [[-2.6, -11], [-2.6, 21], [-3.8, -3], [-3.8, 12], [3.2, -2], [3.2, 12.5],
+      [-22.5, -2], [-22.5, 2.5], [-22.5, 10], [-2.2, -1], [20.6, 2], [20.6, 10], [20.6, 17],
+      [-9.4, -8.2], [-15.6, 9.4], [3.4, 4.4], [7.6, 4.6], [18.9, -3.4], [-20.8, -7.2],
+      [-4.6, 9.6], [1.2, 18.4], [13.9, 21.4]];
+    var coneGeo = new THREE.ConeGeometry(0.95, 2.6, 7);
+    var trunkGeo = new THREE.CylinderGeometry(0.09, 0.11, 0.9, 5);
+    var tm = new THREE.InstancedMesh(coneGeo, lam(0x122019), spots.length);
+    var trm = new THREE.InstancedMesh(trunkGeo, lam(0x151b16), spots.length);
+    spots.forEach(function (p, i) {
+      var s = 0.8 + ((i * 37) % 7) / 12;
+      d.position.set(p[0], 1.75 * s + 0.5, p[1]); d.scale.set(s, s, s); d.rotation.set(0, i, 0); d.updateMatrix();
+      tm.setMatrixAt(i, d.matrix);
+      d.position.set(p[0], 0.45, p[1]); d.scale.set(s, s, s); d.updateMatrix();
+      trm.setMatrixAt(i, d.matrix);
+    });
+    root.add(tm); root.add(trm);
+  }
+
+  function buildings() {
+    CITY.buildings.forEach(function (b) {
+      var g = new THREE.Group();
+      g.position.set(b.x, BASE, b.z);
+      g.rotation.y = b.rot;
+      root.add(g);
+      g.updateMatrixWorld(true);
+      CUR.gm = g.matrixWorld.clone();
+      var M = {
+        body: new THREE.MeshLambertMaterial({ color: PAL.body, emissive: 0x05080e }),
+        body2: new THREE.MeshLambertMaterial({ color: PAL.body2, emissive: 0x05080e }),
+        roof: new THREE.MeshLambertMaterial({ color: PAL.roof, emissive: 0x04070c, side: THREE.DoubleSide }),
+        trim: new THREE.MeshLambertMaterial({ color: PAL.trim, emissive: 0x04070c })
+      };
+      var form = FORMS[b.form];
+      if (form) form(g, M);
+      var rec = { b: b, g: g, M: M, meshes: [] };
+      g.traverse(function (o) {
+        if (o.isMesh) { o.userData.bid = b.id; rec.meshes.push(o); pickables.push(o); }
+      });
+      built.push(rec);
+    });
+    // every window in the town, one draw call, with a dark reveal behind each
+    var unit = new THREE.BoxGeometry(1, 1, 1);
+    var wm = new THREE.InstancedMesh(unit, new THREE.MeshBasicMaterial(), WIN.length);
+    var fm = new THREE.InstancedMesh(unit, lam(0x0a0f17), WIN.length);
+    var sc = new THREE.Matrix4(), grow = new THREE.Matrix4();
+    WIN.forEach(function (w, i) {
+      wm.setMatrixAt(i, w.m); wm.setColorAt(i, w.c);
+      grow.makeScale(1.34, 1.3, 0.55);
+      sc.copy(w.m).multiply(grow);
+      fm.setMatrixAt(i, sc);
+    });
+    wm.instanceMatrix.needsUpdate = true;
+    if (wm.instanceColor) wm.instanceColor.needsUpdate = true;
+    fm.instanceMatrix.needsUpdate = true;
+    root.add(fm);
+    root.add(wm);
+  }
+
+  /* ---------- camera and hands ---------- */
+
+  function bounds() {
+    var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+    CITY.buildings.forEach(function (b) {
+      minX = Math.min(minX, b.x - 3.2); maxX = Math.max(maxX, b.x + 3.2);
+      minZ = Math.min(minZ, b.z - 3.2); maxZ = Math.max(maxZ, b.z + 3.2);
+    });
+    return { minX: minX, maxX: maxX, minZ: minZ, maxZ: maxZ };
+  }
+  // Fit the town into the part of the screen the words leave free, then slide
+  // it there. The corners are projected for real, so perspective cannot push a
+  // roof off the edge.
+  var _v = null, _r = null;
+  function frameTown() {
+    if (!_v) { _v = new THREE.Vector3(); _r = new THREE.Vector3(); }
+    var bb = bounds();
+    var cx = (bb.minX + bb.maxX) / 2, cz = (bb.minZ + bb.maxZ) / 2;
+    var wide = camera.aspect > 1.05;
+    // The box the town may occupy, in screen terms: the name keeps the left
+    // column, the index keeps the bottom strip, so the town is fitted into what
+    // is left rather than into the whole frame.
+    var B = wide
+      ? { x0: -0.42, x1: 0.975, y0: -0.84, y1: 0.94 }
+      : { x0: -1.02, x1: 1.02, y0: -0.88, y1: 0.16 };
+    var corners = [];
+    CITY.buildings.forEach(function (b) {
+      [-3.0, 3.0].forEach(function (dx) {
+        [-3.0, 3.0].forEach(function (dz) {
+          corners.push(new THREE.Vector3(b.x + dx, 0.2, b.z + dz),
+            new THREE.Vector3(b.x + dx, 10, b.z + dz));
+        });
+      });
+    });
+    cam.el = wide ? 0.5 : 0.9;
+    var d = 34, i, a, step, m;
+    var az0 = cam.az;
+    function measure(az) {
+      cam.az = az;
+      updateCam();
+      camera.updateMatrixWorld(true);
+      var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (i = 0; i < corners.length; i++) {
+        _v.copy(corners[i]).project(camera);
+        if (_v.x < x0) x0 = _v.x; if (_v.x > x1) x1 = _v.x;
+        if (_v.y < y0) y0 = _v.y; if (_v.y > y1) y1 = _v.y;
+      }
+      return { x0: x0, x1: x1, y0: y0, y1: y1 };
+    }
+    // At the angles the town rests at it must clear the words; half a turn
+    // between them it may use the whole frame.
+    // The box is centred afterwards, so fit against its half-extents. The
+    // resting angle keeps clear of the words; the angles in between may fill
+    // more of the screen, which is what makes turning it feel like a town.
+    var B2 = wide ? { x0: -0.78, x1: 1.0, y0: -0.94, y1: 0.99 }
+                  : { x0: -1.6, x1: 1.6, y0: -0.98, y1: 1.02 };
+    var Bm = wide ? B : { x0: -1.30, x1: 1.30, y0: -0.98, y1: 1.02 };
+    var halves = function (o) { return { hx: (o.x1 - o.x0) / 2, hy: (o.y1 - o.y0) / 2 }; };
+    var boxes = [halves(B), halves(B2), halves(Bm), halves(B2)];
+    for (step = 0; step < 60; step++) {
+      var fits = true;
+      cam.target.set(cx, 2.4, cz);
+      cam.dist = d;
+      for (a = 0; a < 4 && fits; a++) {
+        m = measure(az0 + a * Math.PI / 4);
+        var bx = boxes[a];
+        if (Math.max(Math.abs(m.x0), Math.abs(m.x1)) > bx.hx ||
+            Math.max(Math.abs(m.y0), Math.abs(m.y1)) > bx.hy) fits = false;
+      }
+      if (fits) break;
+      d *= 1.03;
+    }
+    cam.dist = Math.min(240, d);
+    if (scene && scene.fog) { scene.fog.near = cam.dist * 0.85; scene.fog.far = cam.dist * 2.3; }
+    // Centre the town inside that box, then keep the orbit speed sane.
+    m = measure(az0);
+    var halfH = cam.dist * Math.tan(camera.fov * Math.PI / 360);
+    var dx = ((B.x0 + B.x1) / 2) - (m.x0 + m.x1) / 2;
+    var dy = ((B.y0 + B.y1) / 2) - (m.y0 + m.y1) / 2;
+    _r.setFromMatrixColumn(camera.matrixWorld, 0);
+    cam.target.addScaledVector(_r, -dx * halfH * camera.aspect);
+    var upv = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    cam.target.addScaledVector(upv, -dy * halfH);
+    cam.az = az0;
+    updateCam();
+  }
+  function updateCam() {
+    var ce = Math.cos(cam.el), se = Math.sin(cam.el);
+    camera.position.set(
+      cam.target.x + cam.dist * ce * Math.sin(cam.az),
+      cam.target.y + cam.dist * se,
+      cam.target.z + cam.dist * ce * Math.cos(cam.az));
+    camera.lookAt(cam.target);
+  }
+
+  function setHover(id) {
+    if (hovered === id) return;
+    if (hovered) {
+      var prev = built.filter(function (r) { return r.b.id === hovered; })[0];
+      if (prev) { prev.M.body.emissive.setHex(0x000000); prev.M.body2.emissive.setHex(0x000000); prev.M.roof.emissive.setHex(0x000000); }
+    }
+    hovered = id;
+    if (id) {
+      var cur = built.filter(function (r) { return r.b.id === id; })[0];
+      if (cur) { cur.M.body.emissive.setHex(0x1b2610); cur.M.body2.emissive.setHex(0x1b2610); cur.M.roof.emissive.setHex(0x111a0a); }
+      canvas.style.cursor = 'pointer';
+    } else canvas.style.cursor = 'grab';
+    if (window.CITY_HOVER) window.CITY_HOVER(id);
+  }
+
+  function pickAt(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    var hit = raycaster.intersectObjects(pickables, false);
+    return hit.length ? hit[0].object.userData.bid : null;
+  }
+
+  var ptrs = {}, downAt = 0, moved = 0, lastX = 0, lastY = 0, pinch0 = 0, dist0 = 0;
+
+  function bind() {
+    canvas.addEventListener('pointerdown', function (e) {
+      canvas.setPointerCapture(e.pointerId);
+      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var n = Object.keys(ptrs).length;
+      if (n === 1) { downAt = Date.now(); moved = 0; lastX = e.clientX; lastY = e.clientY; vel.az = vel.el = 0; }
+      if (n === 2) { var p = Object.keys(ptrs).map(function (k) { return ptrs[k]; }); pinch0 = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); dist0 = cam.dist; }
+      idle = 0;
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      var p = ptrs[e.pointerId];
+      if (!p) {
+        if (!paused) { var id = pickAt(e.clientX, e.clientY); setHover(id); }
+        return;
+      }
+      var n = Object.keys(ptrs).length;
+      if (n === 2) {
+        p.x = e.clientX; p.y = e.clientY;
+        var q = Object.keys(ptrs).map(function (k) { return ptrs[k]; });
+        var d = Math.hypot(q[0].x - q[1].x, q[0].y - q[1].y);
+        if (pinch0 > 0) cam.dist = Math.max(40, Math.min(240, dist0 * (pinch0 / d)));
+        updateCam(); return;
+      }
+      var dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      moved += Math.abs(dx) + Math.abs(dy);
+      cam.az -= dx * 0.0055;
+      cam.el = Math.max(0.16, Math.min(1.28, cam.el + dy * 0.0042));
+      vel.az = -dx * 0.0055; vel.el = dy * 0.0042;
+      p.x = e.clientX; p.y = e.clientY;
+      updateCam(); idle = 0;
+    });
+    canvas.addEventListener('pointerup', function (e) {
+      delete ptrs[e.pointerId];
+      var quick = Date.now() - downAt < 600;
+      if (quick && moved < 8) {
+        var id = pickAt(e.clientX, e.clientY);
+        if (id && window.CITY_OPEN) window.CITY_OPEN(id);
+      }
+    });
+    canvas.addEventListener('pointercancel', function (e) { delete ptrs[e.pointerId]; });
+    canvas.addEventListener('pointerleave', function () { setHover(null); });
+    canvas.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      cam.dist = Math.max(28, Math.min(240, cam.dist * (1 + e.deltaY * 0.0011)));
+      updateCam(); idle = 0;
+    }, { passive: false });
+    canvas.addEventListener('keydown', function (e) {
+      var k = e.key;
+      if (k === 'ArrowLeft') cam.az += 0.12;
+      else if (k === 'ArrowRight') cam.az -= 0.12;
+      else if (k === 'ArrowUp') cam.el = Math.min(1.28, cam.el + 0.07);
+      else if (k === 'ArrowDown') cam.el = Math.max(0.16, cam.el - 0.07);
+      else if (k === '+' || k === '=') cam.dist = Math.max(40, cam.dist * 0.92);
+      else if (k === '-') cam.dist = Math.min(240, cam.dist * 1.08);
+      else return;
+      e.preventDefault(); updateCam(); idle = 0;
+    });
+    window.addEventListener('resize', function () {
+      if (!renderer) return;
+      camera.aspect = host.clientWidth / host.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(host.clientWidth, host.clientHeight, false);
+      frameTown();
+    });
+  }
+
+  /* ---------- the loop ---------- */
+
+  function tick(t) {
+    raf = requestAnimationFrame(tick);
+    var raw = (t - lastT) / 1000; lastT = t;
+    var dt = Math.min(raw, 0.05);
+    idle += dt;
+    if (!reduced && idle > 4 && !Object.keys(ptrs).length) cam.az += dt * 0.075;
+    if (!Object.keys(ptrs).length && (Math.abs(vel.az) > 0.0002 || Math.abs(vel.el) > 0.0002)) {
+      cam.az += vel.az; cam.el = Math.max(0.16, Math.min(1.28, cam.el + vel.el));
+      vel.az *= 0.94; vel.el *= 0.94; updateCam();
+    }
+    updateCam();
+    renderer.render(scene, camera);
+    // keep the frame budget: if we are slow, render fewer pixels
+    if (raw > 0.03 && pr > 1) { pr = Math.max(1, pr - 0.25); renderer.setPixelRatio(pr); }
+    else if (raw < 0.014 && pr < Math.min(window.devicePixelRatio || 1, 1.75)) {
+      pr = Math.min(Math.min(window.devicePixelRatio || 1, 1.75), pr + 0.25); renderer.setPixelRatio(pr);
+    }
+  }
+  function start() {
+    if (running || !renderer) return;
+    running = true; lastT = performance.now(); raf = requestAnimationFrame(tick);
+  }
+  function stop() {
+    running = false; if (raf) cancelAnimationFrame(raf); raf = 0;
+  }
+
+  /* ---------- boot ---------- */
+
+  function boot(THREEmod, opts) {
+    THREE = THREEmod;
+    host = document.getElementById('town-canvas');
+    if (!host) return false;
+    cam.target = new THREE.Vector3();
+    _o = new THREE.Object3D();
+    reduced = !!(opts && opts.reduced);
+    pr = Math.min(window.devicePixelRatio || 1, opts && opts.mobile ? 1.6 : 1.75);
+    renderer = new THREE.WebGLRenderer({ antialias: !(opts && opts.mobile), alpha: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(pr);
+    renderer.setSize(host.clientWidth, host.clientHeight, false);
+    canvas = renderer.domElement;
+    canvas.setAttribute('tabindex', '0');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'The town: seventeen buildings. Drag to turn it, or use the list of buildings below.');
+    host.appendChild(canvas);
+    camera = new THREE.PerspectiveCamera(30, host.clientWidth / host.clientHeight, 0.5, 600);
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(PAL.bg);
+    scene.fog = new THREE.Fog(PAL.bg, 120, 300);
+    raycaster = new THREE.Raycaster();
+    ndc = new THREE.Vector2();
+    EDGE_MAT = new THREE.LineBasicMaterial({ color: 0x2b3a4e, transparent: true, opacity: 0.5 });
+
+    scene.add(new THREE.HemisphereLight(0x3a5175, 0x0c131c, 3.1));
+    var key = new THREE.DirectionalLight(0xbfd4f5, 2.4); key.position.set(-46, 64, 30); scene.add(key);
+    var rim = new THREE.DirectionalLight(0x7f9ecb, 1.1); rim.position.set(40, 22, -46); scene.add(rim);
+    var fill = new THREE.DirectionalLight(0xa8bcd6, 1.15); fill.position.set(20, 14, 50); scene.add(fill);
+    var l1 = new THREE.PointLight(PAL.lime, 60, 40, 2); l1.position.set(-12.5, 11, 0); scene.add(l1);
+    var l2 = new THREE.PointLight(0xffc48a, 40, 34, 2); l2.position.set(11, 8, 2); scene.add(l2);
+    var l3 = new THREE.PointLight(0x8ad6ff, 26, 30, 2); l3.position.set(-0.3, 5, -7); scene.add(l3);
+
+    root = new THREE.Group(); scene.add(root);
+    ground(); props(); buildings();
+    frameTown();
+    bind();
+    renderer.render(scene, camera);
+    start();
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stop(); else if (!paused) start();
+    });
+    return true;
+  }
+
+  window.TOWN = {
+    boot: boot,
+    pause: function () { paused = true; stop(); },
+    resume: function () { paused = false; start(); },
+    hover: function (id) { if (renderer) setHover(id); },
+    frameTown: function () { if (camera) { frameTown(); renderer.render(scene, camera); } },
+    screenOf: function (id) {
+      var b = null;
+      CITY.buildings.forEach(function (o) { if (o.id === id) b = o; });
+      if (!b || !camera) return null;
+      var v = new THREE.Vector3(b.x, BASE + 2.6, b.z).project(camera);
+      var r = canvas.getBoundingClientRect();
+      return { x: (v.x * 0.5 + 0.5) * r.width, y: (-v.y * 0.5 + 0.5) * r.height };
+    },
+    ready: false
+  };
+})();
