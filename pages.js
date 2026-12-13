@@ -43,6 +43,8 @@
     return out.join('');
   }
 
+  window.TOWNPLAN = planSVG;
+
   function nearby(b) {
     var list = C.buildings.filter(function (o) {
       return o.district === b.district && o.id !== b.id && (o.id === 'vibe' || o.id === 'madyan' || o.version);
@@ -169,7 +171,8 @@
     var r = current();
     var b = byId[(r.split('/')[1] || '')];
     if (r.indexOf('building/') === 0 && b) {
-      view.innerHTML = (b.version ? pkgPage(b) : (b.id === 'madyan' ? madyanPage(b) : projectPage(b)));
+      view.innerHTML = window.INTERIOR ? window.INTERIOR.page(b)
+        : (b.version ? pkgPage(b) : (b.id === 'madyan' ? madyanPage(b) : projectPage(b)));
     } else if (r === 'about') {
       view.innerHTML = aboutPage();
     } else if (r === 'contact') {
@@ -192,10 +195,11 @@
     wasPage = true;
     view.setAttribute('data-page', r);
     root.classList.add('on-page');
-    document.title = titles[r] || 'Mohamed Alaa \u2014 the town';
+    document.title = titles[r] || titles['building/' + (r.split('/')[1] || '')] || 'Mohamed Alaa \u2014 the town';
     if (window.TOWN) window.TOWN.pause();
     setRailActive(r.split('/')[1] || '');
     var page = view.querySelector('.page');
+    if (b && window.INTERIOR) window.INTERIOR.wire(view, b);
     if (page) page.focus({ preventScroll: true });
     window.scrollTo(0, 0);
     view.scrollTop = 0;

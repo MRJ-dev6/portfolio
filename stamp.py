@@ -12,7 +12,7 @@ result. It is idempotent: hashes are recomputed from content, never appended.
 import hashlib, re, pathlib
 
 ROOT = pathlib.Path(__file__).parent
-STAMPED = ['styles.css', 'data.js', 'town.js', 'pages.js', 'assets/favicon.svg']
+STAMPED = ['styles.css', 'data.js', 'town.js', 'pages.js', 'interior.js', 'assets/favicon.svg']
 
 
 def digest(path):

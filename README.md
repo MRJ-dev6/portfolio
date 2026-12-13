@@ -99,6 +99,26 @@ Do this after the GitHub Pages URL works.
 Cloudflare Pages and Netlify also accept a folder dragged into their dashboard, and both
 give you the DNS values to enter at DNSExit.
 
+## The inside of a building
+
+A building page is the inside of that building, not a document about it. `interior.js`
+draws the plan, and everything in it comes from `data.js`:
+
+- `form` picks the shape. `vibe` is a record, so its plan is round: the platter in the
+  middle, the rooms as sectors round it. `madyan` is a dome with an open court, so its
+  plan is a court with four rooms round it and the nine houses outside the wall. `kayan`
+  is one lit room. Every package is one hall: a wall of windows and the lane through it.
+- `rooms` says what stands in the plan. A room's `caps` name entries in the building's
+  own `features`, so the card never restates copy that already exists. MADYAN's rooms
+  carry `items` because the app has no feature list.
+- `parts` is the lane through a package's hall. A package with no `parts` falls back to
+  its `topics`.
+
+One room is open at a time and the address keeps it: `#/building/vibe/3` opens the
+engine room, `#/building/vibe/closed` opens none. Hover and focus preview a room
+without opening it. The spindle turns only when pressed, and not at all under
+`prefers-reduced-motion`.
+
 ## Not included
 
 - No photo by choice: the MA monogram stands in for it. There is no empty photo slot anywhere.

@@ -306,6 +306,58 @@ window.CITY = {
     madyan_status_banner: 'a long banner, and the chip it folds into',
     madyan_theme_reveal: 'a circle opening out of the corner'
   },
+  /* ---------- the interiors ----------
+     Every building page draws the inside of that building. The shape of the
+     plan comes from the building's own `form`; what stands in it comes from
+     here. `caps` name entries in the building's feature list, so a room never
+     restates copy that already exists. `items` are written out where there is
+     no feature list to read from. A package has no rooms: it is one hall, and
+     `parts` is the lane through it. */
+  rooms: {
+    vibe: [
+      { name: "the stacks", note: "the files, and the folder they live in", shot: ["assets/shots/vibe-home.jpg", "the library"], caps: ["Library", "Library health", "Add-on downloads"] },
+      { name: "the deck", note: "what you touch while a track plays", shot: ["assets/shots/vibe-now-playing.jpg", "now playing"], caps: ["Lyrics", "Visualizers", "MPRIS controls", "Quick Access"] },
+      { name: "the engine room", note: "what the audio tells it", shot: ["assets/shots/vibe-insights.jpg", "insights"], caps: ["Insights", "Song analysis", "Similar songs", "Smart Queue", "Smart playlists"] },
+      { name: "the studio", note: "how it looks, and who it is for", shot: ["assets/shots/vibe-bold-theme.jpg", "theme studio"], caps: ["Playlists", "Theme Studio", "Arabic and English"] },
+      { name: "kayan", note: "the assistant, in its own lit room", shot: ["assets/shots/kayan-proactive-note.jpg", "a note from kayan"], caps: ["Kayan"], warm: true }
+    ],
+    kayan: [
+      { name: "the lit room", note: "one warm room, bolted onto the player", shot: ["assets/shots/kayan-chat-bold.jpg", "the chat"], warm: true,
+        caps: ["Arabic and English", "Plays what you ask", "Remembers the last list", "Similar songs", "Real formatting", "Text in, text out", "Local model, with a fallback", "Proactive messages", "Library care", "Questions about your listening"] }
+    ],
+    madyan: [
+      { name: "the mushaf", note: "the book, as a structure", items: [
+        ["114 surahs", "each with its ayah count and where it was revealed."],
+        ["the 30 juz", "and the ayah each one starts from."],
+        ["every ayah numbered", "by surah and ayah, and by its place in the book."],
+        ["the page it falls on", "the Madinah-mushaf page, for any ayah."] ] },
+      { name: "arabic search", note: "the query, before it is a query", items: [
+        ["tashkeel off", "the diacritics come off before anything is compared."],
+        ["letters folded", "alef, ya and ta-marbuta fold to one form, and matches map back."],
+        ["proclitics handled", "the particles stuck to the front of a word are dealt with first."],
+        ["scored, with offsets", "relevance, and the offsets that highlight the words."] ] },
+      { name: "tafsir", note: "the second door", items: [
+        ["commentary and translation", "for any ayah, in the reader's language."],
+        ["a proxy, and a back door", "the proxy first, the direct API when it fails."],
+        ["a cache that expires", "six days at most, then it asks again."] ] },
+      { name: "the calendar", note: "the month, in Hijri", items: [
+        ["Umm al-Qura", "a Gregorian date in, a Hijri date out."],
+        ["Arabic month names", "spelled the way the calendar writes them."],
+        ["the month grid", "the days of a Hijri month, laid out to fill."] ] },
+      { name: "the notices", note: "what the app tells you", items: [
+        ["an unread badge", "and a list screen behind it."],
+        ["rows kept small", "claimed on open, so nothing piles up."],
+        ["a banner that folds", "down to a chip, back on tap, gone on its own."] ] }
+    ]
+  },
+  parts: {
+    madyan_quran_search: [
+      ["fold", "tashkeel off, alef, ya and ta-marbuta folded to one search key"],
+      ["proclitics", "the particles on the front of a word, handled before scoring"],
+      ["score", "relevance over the folded text, surah names forgiven their spelling"],
+      ["snippet", "the offsets, mapped back onto the real, dotted text"]
+    ]
+  },
   vibe: {
     features: [
       ['Library', 'Point it at your music folders and keep everything in one place.'],

@@ -503,3 +503,148 @@ html.no-webgl .hero { max-width: 520px; }
   box-shadow: 0 0 0 3px rgba(201, 242, 77, 0.18);
 }
 .ab-off { background: transparent; box-shadow: none; opacity: 0.45; }
+
+/* ============================================================
+   the interior — a building page is the inside of the building.
+   The plan is drawn from data.js: `form` decides the shape,
+   `rooms` and `parts` decide what stands in it.
+   ============================================================ */
+
+.page-int .page-top { position: static; }
+html.on-page .plan-fallback, html.on-page .fallback-note { display: none; }
+.int-grid {
+  display: grid;
+  grid-template-columns: 326px minmax(0, 1fr);
+  height: calc(100vh - 63px);
+  min-height: 520px;
+}
+.int-side {
+  display: flex; flex-direction: column;
+  padding: 34px 0 26px 34px;
+  border-right: 1px solid rgba(27, 36, 49, 0.75);
+  overflow: hidden;
+}
+.int-side h1 { font-size: 64px; line-height: 0.9; letter-spacing: -0.04em; font-weight: 500; }
+.int-side h1.is-long { font-size: 27px; line-height: 1.14; letter-spacing: -0.015em; max-width: 252px; overflow-wrap: anywhere; }
+.int-side h1 .ar { font-size: 0.62em; color: var(--dim); }
+.int-side .lede { font-size: 13px; line-height: 1.62; color: #b9c4d2; margin-top: 18px; max-width: 252px; }
+.int-side .hint { font-family: var(--mono); font-size: 9px; line-height: 1.75; color: #4b586b; margin-top: 18px; max-width: 252px; letter-spacing: 0.02em; }
+.rooms-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: #5f6d80; margin: 24px 0 4px; }
+.rooms-nav { list-style: none; width: 252px; }
+.rooms-nav button {
+  display: flex; gap: 12px; align-items: baseline; width: 100%;
+  padding: 9px 0; border: 0; border-bottom: 1px solid #141c27;
+  background: none; color: #c3cddb; font-family: var(--sans); font-size: 12.5px;
+  text-align: left; cursor: pointer;
+}
+.rooms-nav .rn { font-family: var(--mono); font-size: 8.5px; color: #39465a; width: 16px; }
+.rooms-nav b { font-weight: 400; flex: 1; }
+.rooms-nav i { font-family: var(--mono); font-size: 8.5px; font-style: normal; color: #4b586b; }
+.rooms-nav button:hover b { color: var(--lime); }
+.rooms-nav button.is-open .rn, .rooms-nav button.is-open b, .rooms-nav button.is-open i { color: var(--lime); }
+.side-here { margin-top: auto; padding-top: 16px; }
+.side-here .plan { max-width: 238px; }
+
+.int-main {
+  position: relative; display: flex; align-items: center;
+  gap: 26px; padding: 30px 32px 54px;
+  overflow: hidden;
+}
+.int-plan { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+.int-svg { width: 100%; height: 100%; display: block; }
+
+.int-card {
+  flex: 0 0 376px; align-self: center; max-height: 100%; overflow: auto;
+  border: 1px solid #2f3a24; border-left: 3px solid var(--lime);
+  background: #0a1018; padding: 26px 28px 22px;
+}
+.ic-head { display: flex; gap: 14px; justify-content: space-between; align-items: flex-start; }
+.ic-head > div { min-width: 0; }
+.ic-thumb { display: none; }
+.ic-kick { font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--lime); }
+.ic-name { font-size: 21px; font-weight: 500; letter-spacing: -0.01em; margin-top: 12px; }
+.ic-note { font-size: 10.5px; color: #6d7b8f; margin-top: 8px; }
+.ic-items { list-style: none; margin-top: 18px; }
+.ic-items li { display: grid; grid-template-columns: 4px 1fr; gap: 12px; padding: 7px 0; }
+.ic-items .dot { width: 4px; height: 4px; background: var(--lime); margin-top: 6px; }
+.ic-items b { font-weight: 400; font-size: 11.5px; color: var(--ink); }
+.ic-items p { font-size: 9.5px; line-height: 1.5; color: #6d7b8f; margin-top: 3px; }
+.ic-shot { margin-top: 16px; border: 1px solid #2a3644; }
+.ic-shot img { width: 100%; height: auto; display: block; }
+.ic-shot figcaption { font-family: var(--mono); font-size: 8px; color: #4b586b; padding: 6px 8px; border-top: 1px solid #1b2431; }
+.ic-foot { margin-top: 16px; padding-top: 14px; border-top: 1px solid #1b2431; font-family: var(--mono); font-size: 8px; color: #4b586b; letter-spacing: 0.04em; }
+.ic-index { list-style: none; margin-top: 14px; }
+.ic-index button { display: flex; gap: 12px; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid #141c27; background: none; text-align: left; cursor: pointer; }
+.ic-index .ix-n { font-family: var(--mono); font-size: 8.5px; color: #39465a; width: 16px; padding-top: 3px; }
+.ic-index b { display: block; font-weight: 400; font-size: 12px; color: #c3cddb; }
+.ic-index i { display: block; font-family: var(--mono); font-size: 8px; font-style: normal; color: #5f6d80; margin-top: 3px; }
+.ic-index button:hover b { color: var(--lime); }
+
+.int-cap { position: absolute; left: 32px; right: 32px; bottom: 18px; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; white-space: nowrap; font-family: var(--mono); font-size: 8.5px; color: #3f4b5d; letter-spacing: 0.06em; }
+.int-cap > span { overflow: hidden; text-overflow: ellipsis; }
+.cap-near { color: #33404f; text-align: right; flex: 0 1 auto; }
+.cap-near a { color: #4b586b; margin-left: 9px; border-bottom: 1px solid #1b2431; }
+.cap-near a:hover { color: var(--lime); border-color: var(--lime); }
+
+/* the plan */
+.rm { cursor: pointer; outline: none; }
+.rm-p { fill: #0b1119; stroke: #1f2a36; stroke-width: 1; transition: fill 140ms linear, stroke 140ms linear; }
+.rm.is-open .rm-p { fill: rgba(201, 242, 77, 0.07); stroke: var(--lime); stroke-width: 1.5; }
+.rm.is-hover .rm-p { fill: #151f2b; stroke: #3a4c62; }
+.rm:focus-visible .rm-p { stroke: var(--lime); stroke-dasharray: 5 3; }
+.rm-t { font-family: var(--sans); font-size: 15px; fill: #c3cddb; pointer-events: none; }
+.rm.is-open .rm-t { fill: var(--lime); }
+.rm-s { font-family: var(--mono); font-size: 9px; fill: #5f6d80; letter-spacing: 0.04em; pointer-events: none; }
+.rm.is-open .rm-s { fill: #8fa35c; }
+.rm-warm, .rm.is-open .rm-warm { fill: var(--warm); }
+.rm-chip .rm-t { font-size: 13px; }
+.hub-t { font-family: var(--mono); font-size: 12px; fill: #66748a; letter-spacing: 0.06em; pointer-events: none; }
+.hub-s { font-family: var(--mono); font-size: 10px; fill: #3f4b5d; letter-spacing: 0.06em; pointer-events: none; }
+.hub-hit { cursor: pointer; }
+.int-plan.is-playing .hub-arc { stroke-dashoffset: 0 !important; transition: stroke-dashoffset 8s linear; }
+.fo { font-family: var(--sans); font-size: 9.5px; line-height: 1.45; color: #6d7b8f; }
+
+/* short screens: the column gives way before the plan does */
+@media (max-height: 840px) {
+  .side-here { display: none; }
+  .int-side { padding-top: 26px; }
+  .int-side h1 { font-size: 50px; }
+  .int-side .hint { display: none; }
+  .int-card { padding: 20px 22px 18px; }
+}
+
+/* narrow: the plan above, the room as a sheet */
+@media (max-width: 900px) {
+  .page-int .page-top { padding: 14px 18px; }
+  .int-grid { display: flex; flex-direction: column; height: calc(100vh - 57px); min-height: 0; }
+  .int-side { flex: none; border-right: 0; border-bottom: 1px solid var(--line); padding: 16px 20px 14px; }
+  .int-side h1 { font-size: 38px; }
+  .int-side h1.is-long { font-size: 21px; }
+  .int-side .lede, .int-side .hint, .rooms-label, .rooms-nav, .side-here { display: none; }
+  .int-main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; }
+  .int-plan { flex: 1; min-height: 0; padding: 2px 10px 6px; }
+  .int-card {
+    flex: none; max-height: 44vh; overflow: auto;
+    border: 0; border-top: 1px solid rgba(201, 242, 77, 0.45);
+    padding: 12px 18px 12px;
+  }
+  .ic-alt { display: none; }
+  .rm-t, .rm-chip .rm-t { font-size: 26px; }
+  .rm-s { font-size: 18px; }
+  .hub-t { font-size: 22px; }
+  .ic-index { margin-top: 10px; }
+  .ic-index button { padding: 7px 0; }
+  .ic-index i { font-size: 7.5px; margin-top: 2px; }
+  .ic-foot { margin-top: 10px; padding-top: 10px; }
+  .ic-name { font-size: 18px; margin-top: 8px; }
+  .ic-items li { padding: 5px 0; }
+  .ic-shot { display: none; }
+  .ic-thumb { display: block; width: 104px; flex: none; border: 1px solid #2a3644; }
+  .ic-thumb img { width: 100%; height: auto; display: block; }
+  .ic-thumb figcaption { font-family: var(--mono); font-size: 7px; color: #4b586b; padding: 4px 5px; border-top: 1px solid #1b2431; }
+  .int-cap { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rm-p, .int-plan.is-playing .hub-arc { transition: none; }
+  .hub-hit, .hub-s { display: none; }
+}
