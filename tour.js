@@ -59,11 +59,16 @@
      uses the browser's own speech synthesis: no asset, works offline,
      and nothing waits on it. A browser will not speak before a gesture,
      so the chip is the gesture: tap it once and the line it is on is
-     spoken, then every line after it. Mute is remembered. If speech is
-     missing or refused, the tour runs exactly as it did without it. */
+     spoken, then every line after it. That means the voice starts off:
+     nothing can be speaking before the first tap, so the chip opens
+     saying what a tap will do, and its label follows the state both
+     ways. Armed once, it is remembered. If speech is missing or refused,
+     the tour runs exactly as it did without it. */
   var VKEY = 'mrj.tour.voice';
-  var voiceOn = true, voicePick = null, voiceChip = null, voiceHint = 0;
-  try { if (localStorage.getItem(VKEY) === '0') voiceOn = false; } catch (e) {}
+  /* voiceOn is the preference; voiceTap means armed but still waiting for
+     the gesture this page has not had yet, so a tap must speak, not mute. */
+  var voiceOn = false, voiceTap = false, voicePick = null, voiceChip = null, voiceHint = 0;
+  try { if (localStorage.getItem(VKEY) === '1') { voiceOn = true; voiceTap = true; } } catch (e) {}
 
   function hasSpeech() { return !!(window.speechSynthesis && window.SpeechSynthesisUtterance); }
 
@@ -100,23 +105,33 @@
     /* a browser that needs a gesture accepts the call and stays silent */
     voiceHint = setTimeout(function () {
       if (!running || !voiceOn || !hasSpeech()) return;
-      if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) paintVoice('tap for voice');
+      if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+        voiceTap = true; paintVoice();
+      }
     }, 700);
   }
 
-  function paintVoice(label) {
+  /* the label always says what the next tap does, so the chip never asks
+     for a tap that would turn the voice off. */
+  function paintVoice() {
     if (!voiceChip) return;
-    voiceChip.innerHTML = label
-      ? label
-      : (voiceOn ? 'voice <b>on</b>' : 'voice <b>off</b>');
+    voiceChip.innerHTML = !voiceOn ? 'tap for voice'
+      : (voiceTap ? 'tap to speak' : 'voice <b>on</b> \u00b7 tap to mute');
+    voiceChip.setAttribute('aria-pressed', voiceOn && !voiceTap ? 'true' : 'false');
   }
 
   function toggleVoice() {
+    if (voiceTap) {                    /* armed already: this tap is the gesture */
+      voiceTap = false;
+      paintVoice();
+      if (running) speak(BEATS[i].text);
+      return;
+    }
     voiceOn = !voiceOn;
     try { localStorage.setItem(VKEY, voiceOn ? '1' : '0'); } catch (e) {}
-    paintVoice();
     if (!voiceOn) hush();
-    else if (running) speak(BEATS[i].text);      /* the tap is the gesture */
+    paintVoice();
+    if (voiceOn && running) speak(BEATS[i].text);   /* the tap is the gesture */
   }
 
   /* ---------- the camera ---------- */
