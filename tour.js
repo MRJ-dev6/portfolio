@@ -30,7 +30,7 @@
 
   /* Every line here is his: the town, the work, and what is inside it. */
   var BEATS = [
-    { text: 'This is my town.', cam: 'guide', hold: 800 },
+    { text: 'This is J. My town.', cam: 'guide', hold: 800 },
     { text: 'I build Flutter apps here, mostly at night, in Cairo.', cam: 'guide', hold: 750 },
     { text: 'Every building is something I shipped.', cam: 'mid', hold: 750 },
     { text: 'VIBE. The music player.', cam: 'high', glow: 'vibe', hold: 700 },
@@ -55,60 +55,82 @@
   }
 
   /* ---------- the voice ------------------------------------------------
-     The guide says its lines out loud, in English, while they type. It
-     uses the browser's own speech synthesis: no asset, works offline,
-     and nothing waits on it. A browser will not speak before a gesture,
-     so the chip is the gesture: tap it once and the line it is on is
-     spoken, then every line after it. That means the voice starts off:
-     nothing can be speaking before the first tap, so the chip opens
-     saying what a tap will do, and its label follows the state both
-     ways. Armed once, it is remembered. If speech is missing or refused,
-     the tour runs exactly as it did without it. */
+     The guide says its lines out loud from his own recordings, one clip
+     per beat, in assets/voice/. Not speech synthesis: that depends on
+     voices installed on the visitor's machine, and on his there are none,
+     so it produced silence. A real audio file plays from a tap on every
+     browser, and the tap is the chip.
+
+     Nothing is loaded or started before that tap. Once it is on, a beat
+     does not advance until its clip has finished, so no line is cut off:
+     the next beat waits for the later of the usual hold and the end of the
+     clip. A clip that will not load is a silent beat, never a stuck one -
+     the beat falls back to the plain hold. */
   var VKEY = 'mrj.tour.voice';
-  /* voiceOn is the preference; voiceTap means armed but still waiting for
-     the gesture this page has not had yet, so a tap must speak, not mute. */
-  var voiceOn = false, voiceTap = false, voicePick = null, voiceChip = null, voiceHint = 0;
+  var VOICE_V = 'bac70a24';            /* stamped by stamp.py */
+  var NCLIPS = 8;
+  var voiceOn = false, voiceTap = false, voiceChip = null;
+  var player = null, warm = null, beat = null;
   try { if (localStorage.getItem(VKEY) === '1') { voiceOn = true; voiceTap = true; } } catch (e) {}
 
-  function hasSpeech() { return !!(window.speechSynthesis && window.SpeechSynthesisUtterance); }
+  function clipUrl(k) { return 'assets/voice/beat' + (k + 1) + '.mp3?v=' + VOICE_V; }
 
-  function chooseVoice() {
-    if (!hasSpeech()) return null;
-    var all = window.speechSynthesis.getVoices() || [];
-    var en = all.filter(function (v) { return /^en/i.test(v.lang || ''); });
-    if (!en.length) return null;
-    var want = [/daniel/i, /serena/i, /arthur/i, /oliver/i, /google uk english male/i,
-                /samantha/i, /alex/i, /karen/i, /google us english/i, /google uk english/i];
-    for (var i = 0; i < want.length; i++) {
-      for (var j = 0; j < en.length; j++) if (want[i].test(en[j].name || '')) return en[j];
-    }
-    var local = en.filter(function (v) { return v.localService; });
-    return local[0] || en[0];
-  }
-  if (hasSpeech()) {
-    window.speechSynthesis.onvoiceschanged = function () { voicePick = chooseVoice(); };
+  /* One element plays every clip. iOS unlocks an element with a gesture,
+     not a page, so a fresh element per beat would be refused from beat two
+     on; the same element, already unlocked by the tap, keeps playing. */
+  function playerEl() {
+    if (!player && window.Audio) { player = new Audio(); player.preload = 'auto'; }
+    return player;
   }
 
-  function hush() { if (hasSpeech()) { try { window.speechSynthesis.cancel(); } catch (e) {} } }
+  /* the next clip is warmed in an element that is never played: it only
+     pulls the file into the cache, so the next beat starts at once. */
+  function warmNext(k) {
+    if (k < 0 || k >= NCLIPS || !window.Audio) return;
+    if (!warm) { warm = new Audio(); warm.preload = 'auto'; }
+    warm.src = clipUrl(k);
+  }
 
-  function speak(text) {
-    if (!voiceOn || !hasSpeech() || !text) return;
-    if (!voicePick) voicePick = chooseVoice();
-    hush();
-    var u = new SpeechSynthesisUtterance(text);
-    if (voicePick) u.voice = voicePick;
-    u.lang = (voicePick && voicePick.lang) || 'en-GB';
-    u.rate = 0.9;          /* slower than default, so it sits with the typing */
-    u.pitch = 0.92;
-    u.volume = 1;
-    try { window.speechSynthesis.speak(u); } catch (e) { return; }
-    /* a browser that needs a gesture accepts the call and stays silent */
-    voiceHint = setTimeout(function () {
-      if (!running || !voiceOn || !hasSpeech()) return;
-      if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
-        voiceTap = true; paintVoice();
-      }
-    }, 700);
+  function stopVoice() {
+    if (!beat) return;
+    var b = beat;
+    beat = null;
+    b.w.length = 0;
+    try { b.el.onended = b.el.onerror = null; b.el.pause(); b.el.currentTime = 0; } catch (e) {}
+  }
+
+  /* at handback and on skip nothing may go on playing over the town */
+  function releaseVoice() {
+    stopVoice();
+    [player, warm].forEach(function (a) {
+      if (!a) return;
+      try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) {}
+    });
+    player = warm = null;
+  }
+
+  function speak(k) {
+    stopVoice();
+    if (!voiceOn || voiceTap || !running) return;   /* armed, but no gesture yet: nothing starts */
+    var el = playerEl();
+    if (!el) return;
+    var b = { el: el, done: false, w: [] };
+    beat = b;
+    el.onended = function () { finish(b); };
+    el.onerror = function () { finish(b); };
+    el.src = clipUrl(k);
+    try { el.currentTime = 0; } catch (e) {}
+    var p = null;
+    try { p = el.play(); } catch (e) { finish(b); return; }
+    if (p && p.catch) p.catch(function () { finish(b); });   /* refused: the beat just runs on its hold */
+    warmNext(k + 1);
+  }
+
+  function finish(b) {
+    if (b.done) return;
+    b.done = true;
+    var w = b.w.splice(0);
+    w.forEach(function (f) { f(); });
   }
 
   /* the label always says what the next tap does, so the chip never asks
@@ -124,14 +146,14 @@
     if (voiceTap) {                    /* armed already: this tap is the gesture */
       voiceTap = false;
       paintVoice();
-      if (running) speak(BEATS[i].text);
+      if (running) speak(i);
       return;
     }
     voiceOn = !voiceOn;
     try { localStorage.setItem(VKEY, voiceOn ? '1' : '0'); } catch (e) {}
-    if (!voiceOn) hush();
+    if (!voiceOn) stopVoice();
     paintVoice();
-    if (voiceOn && running) speak(BEATS[i].text);   /* the tap is the gesture */
+    if (voiceOn && running) speak(i);  /* the tap is the gesture */
   }
 
   /* ---------- the camera ---------- */
@@ -205,10 +227,15 @@
     later(function () {
       if (running && window.TOWN && window.TOWN.glow) window.TOWN.glow(b.glow || null);
     }, reduce ? 0 : 620);
-    speak(b.text);
+    speak(k);
     say(b.text, function () {
       if (!running) return;
-      later(function () { playBeat(k + 1); }, b.hold);
+      later(function () {
+        if (!running) return;
+        var next = function () { if (running) playBeat(k + 1); };
+        /* the later of the hold and the end of the clip: a line is never cut off */
+        if (beat && !beat.done) beat.w.push(next); else next();
+      }, b.hold);
     });
   }
 
@@ -276,8 +303,7 @@
     running = false;
     handing = true;
     stopJobs();
-    hush();
-    if (voiceHint) clearTimeout(voiceHint);
+    releaseVoice();
     try { localStorage.setItem(KEY, '1'); } catch (e) {}
     window.removeEventListener('keydown', onKey);
     window.removeEventListener('hashchange', onHash);
@@ -348,6 +374,18 @@
   window.TOUR = {
     start: start,
     skip: handBack,
-    busy: function () { return running || handing; }
+    busy: function () { return running || handing; },
+    /* what the voice is doing, so it can be measured rather than assumed */
+    state: function () {
+      return {
+        beat: i, running: running, voiceOn: voiceOn, voiceTap: voiceTap,
+        warmed: warm ? warm.src : null,
+        audio: beat ? {
+          t: Math.round(beat.el.currentTime * 100) / 100,
+          dur: Math.round((beat.el.duration || 0) * 100) / 100,
+          paused: beat.el.paused, done: beat.done, src: beat.el.currentSrc
+        } : null
+      };
+    }
   };
 })();

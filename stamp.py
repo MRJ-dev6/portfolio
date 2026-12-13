@@ -43,7 +43,13 @@ sub('styles.css', r'assets/fonts/space-grotesk-latin\.woff2(?:\?v=[0-9a-f]+)?',
 sub('styles.css', r'assets/fonts/jetbrains-mono-latin\.woff2(?:\?v=[0-9a-f]+)?',
     'assets/fonts/jetbrains-mono-latin.woff2?v=%s' % jb)
 
-# 3. then everything index.html pulls in, hashed after the edits above.
+# 3. the guide's clips are pulled in from tour.js, one URL per beat, so
+#    tour.js carries a hash of all eight.
+voice = ['assets/voice/beat%d.mp3' % n for n in range(1, 9)]
+voice_v = hashlib.sha1(b''.join((ROOT / f).read_bytes() for f in voice)).hexdigest()[:8]
+sub('tour.js', r"var VOICE_V = '[0-9a-f]*'", "var VOICE_V = '%s'" % voice_v)
+
+# 4. then everything index.html pulls in, hashed after the edits above.
 versions = {f: digest(f) for f in STAMPED}
 versions['assets/fonts/space-grotesk-latin.woff2'] = sg
 versions['assets/fonts/jetbrains-mono-latin.woff2'] = jb
