@@ -763,3 +763,4 @@ html.tour-on .stage { pointer-events: none; }
   .bubble::after { display: none; }
   .tour-chip { left: 14px; right: 14px; bottom: 16px; justify-content: space-between; }
 }
+

@@ -402,6 +402,146 @@
     root.add(m); return m;
   }
 
+  /* ---------- the water ------------------------------------------------
+     A flat dark strip does not read as water, it reads as a hole in the
+     frame. What reads as water in one look is: a surface bluer and a
+     little deeper than the stone, thin light lying along it, and the
+     lamps above coming back as columns broken by the swell. So the
+     reflections are not stripes - they are stacks of soft blobs that
+     break apart as the surface moves, which is what a reflection on
+     water actually does. Every additive thing here stays dimmer than the
+     buildings: his seventeen are still the only lit thing. */
+  var SEA = null, SEA_AMP = 0.150, SEA_BASE = 0x0f2233;
+
+  function seaH(x, z, t) {
+    return 0.070 * Math.sin(x * 0.52 + t * 0.46)
+         + 0.050 * Math.sin(z * 0.44 - t * 0.34)
+         + 0.030 * Math.sin((x + z) * 0.83 + t * 0.61);
+  }
+
+  function waterfront(lampSpots) {
+    var X1 = -70, X2 = 70, Z1 = 28.2, Z2 = 64, ZC = (Z1 + Z2) / 2, Y = 0.13;
+
+    /* the quay wall: the water has to meet an edge, not the ground */
+    box(root, X2 - X1, 0.30, 0.24, 0, 0, 28.12, lam(PAL.stone));
+    put(root, new THREE.BoxGeometry(X2 - X1, 0.05, 0.30), lam(0x35485e), 0, 0.30, 28.12);
+
+    /* the surface: one colour, and a swell that only shades it */
+    var geo = new THREE.PlaneGeometry(X2 - X1, Z2 - Z1, 96, 28);
+    var sea = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+      color: SEA_BASE, vertexColors: true, flatShading: true }));
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.set((X1 + X2) / 2, Y, ZC);
+    root.add(sea);
+    var pos = geo.attributes.position;
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
+
+    /* a seed of its own: the water must not move the houses around */
+    var gs = 0x1f3a5c;
+    function gr() { gs = (Math.imul(gs, 1664525) + 1013904223) >>> 0; return gs / 4294967296; }
+
+    /* a soft round of light, so nothing in the water has a hard edge */
+    var SOFT = (function () {
+      var cv = document.createElement('canvas');
+      cv.width = cv.height = 64;
+      var c2 = cv.getContext('2d');
+      var rg = c2.createRadialGradient(32, 32, 1, 32, 32, 31);
+      rg.addColorStop(0, 'rgba(255,255,255,0.95)');
+      rg.addColorStop(0.45, 'rgba(255,255,255,0.42)');
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      c2.fillStyle = rg; c2.fillRect(0, 0, 64, 64);
+      var tx = new THREE.CanvasTexture(cv);
+      tx.minFilter = THREE.LinearFilter;
+      return tx;
+    })();
+    var FLAT = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+
+    var P = [];
+    function blob(x, z, w, len, c, s, sp) {
+      P.push({ x: x, z: z, w: w, len: len, c: c, s: s, sp: sp || 0.3, ph: gr() * 6.283 });
+    }
+
+    /* the lamps above, coming back as a column broken by the swell */
+    lampSpots.forEach(function (lp) {
+      if (lp[1] < 24.6) return;
+      for (var i = 0; i < 10; i++) {
+        if (i > 2 && gr() < 0.22) continue;          // the swell breaks the column
+        blob(lp[0] + (gr() - 0.5) * 0.55, Z1 + 0.30 + i * 0.60 + (gr() - 0.5) * 0.24,
+             (1.15 + i * 0.14) * (0.78 + gr() * 0.5), 0.34 + gr() * 0.22,
+             0xffc182, 0.085 * (1 - i * 0.075) * (0.55 + gr() * 0.9), 0.30 + i * 0.02);
+      }
+    });
+    /* the boat lanterns */
+    [[-14, 34.6], [6.5, 40.6], [22, 34.1]].forEach(function (b) {
+      for (var i = 0; i < 5; i++) {
+        blob(b[0] + (gr() - 0.5) * 0.3, b[1] + 0.55 + i * 0.42 + (gr() - 0.5) * 0.2,
+             (0.9 + i * 0.1) * (0.8 + gr() * 0.45), 0.3 + gr() * 0.2,
+             0xffd7a0, 0.075 * (1 - i * 0.13) * (0.6 + gr() * 0.8), 0.42);
+      }
+    });
+    /* and the two districts' own light, further out and much fainter */
+    [-12.5, 11.0].forEach(function (bx) {
+      for (var i = 0; i < 8; i++) {
+        if (gr() < 0.25) continue;
+        blob(bx + (gr() - 0.5) * 1.1, Z1 + 1.2 + i * 1.15 + (gr() - 0.5) * 0.4,
+             (2.6 + i * 0.28) * (0.8 + gr() * 0.4), 0.8 + gr() * 0.5,
+             0x9dbb52, 0.022 * (1 - i * 0.08) * (0.6 + gr() * 0.8), 0.20);
+      }
+    });
+    /* the surface catching light in shallow runs */
+    for (var bi = 0; bi < 34; bi++) {
+      blob(-44 + gr() * 88, 29.4 + gr() * 31, 2.6 + gr() * 6.4, 0.5 + gr() * 0.8,
+           0xa8c8de, 0.022 + gr() * 0.045, 0.07 + gr() * 0.10);
+    }
+
+    var dashes = inst(FLAT, new THREE.MeshBasicMaterial({ map: SOFT, transparent: true,
+      depthWrite: false, blending: THREE.AdditiveBlending }), P.length, true);
+    dashes.frustumCulled = false; root.add(dashes);
+    P.forEach(function (d, i) {
+      place(dashes, i, d.x, 0.30, d.z, d.w, 1, d.len, 0, new THREE.Color(d.c).multiplyScalar(d.s));
+    });
+    dashes.instanceMatrix.needsUpdate = true;
+
+    /* the waterline: a thin bright edge at the foot of the wall */
+    var edge = new THREE.Mesh(new THREE.PlaneGeometry(X2 - X1, 0.12),
+      new THREE.MeshBasicMaterial({ color: 0xd7e6f0, transparent: true,
+        depthWrite: false, blending: THREE.AdditiveBlending }));
+    edge.material.color.multiplyScalar(0.09);
+    edge.rotation.x = -Math.PI / 2; edge.position.set((X1 + X2) / 2, 0.305, Z1 + 0.15);
+    root.add(edge);
+
+    SEA = { geo: geo, pos: pos, base: pos.array.slice(0), dashes: dashes, P: P,
+            t: 0, o: new THREE.Object3D() };
+    stepWater(0);
+  }
+
+  function stepWater(dt) {
+    if (!SEA) return;
+    SEA.t += dt;
+    var t = SEA.t, a = SEA.pos.array, b = SEA.base, col = SEA.geo.attributes.color.array;
+    var n = SEA.pos.count, i, wx, wz, h, k, d;
+    for (i = 0; i < n; i++) {
+      wx = b[i * 3]; wz = 46.1 - b[i * 3 + 1];
+      h = seaH(wx, wz, t);
+      a[i * 3 + 2] = h;
+      k = 0.5 + 0.5 * (h / SEA_AMP);
+      d = (0.86 + 0.30 * k) * (1 - 0.28 * Math.min(1, Math.max(0, (wz - 28.2) / 34)));
+      col[i * 3] = d; col[i * 3 + 1] = d; col[i * 3 + 2] = d;
+    }
+    SEA.pos.needsUpdate = true;
+    SEA.geo.attributes.color.needsUpdate = true;
+    if (!dt) return;                 // the first pass only places things
+    var o = SEA.o, g;
+    for (i = 0; i < SEA.P.length; i++) {
+      g = SEA.P[i];
+      o.position.set(g.x + Math.sin(t * g.sp + g.ph) * 0.30, 0.30, g.z);
+      o.scale.set(g.w * (0.90 + 0.16 * Math.sin(t * 0.55 + g.ph)), 1,
+                  g.len * (0.90 + 0.14 * Math.sin(t * 0.47 + g.ph * 1.3)));
+      o.updateMatrix(); SEA.dashes.setMatrixAt(i, o.matrix);
+    }
+    SEA.dashes.instanceMatrix.needsUpdate = true;
+  }
+
   function ground() {
     var g = new THREE.Mesh(new THREE.PlaneGeometry(340, 340), lam(PAL.ground));
     g.rotation.x = -Math.PI / 2; root.add(g);
@@ -517,9 +657,8 @@
     strip(-34.0, 29.8, 25.4, 28.0, 0.26, PAL.stone);
     strip(-34.0, 29.8, 25.4, 25.9, 0.268, PAL.stone2);
     strip(-34.0, 29.8, 27.4, 28.0, 0.268, PAL.stone2);
-    strip(-70.0, 70.0, 28.2, 64.0, 0.02, PAL.water);
-    strip(-70.0, 70.0, 28.2, 29.6, 0.03, PAL.waterLit);
-    strip(-70.0, 70.0, 40.0, 41.2, 0.032, PAL.waterLit);
+    /* the water is built last, in waterfront(), once the lamps exist:
+       their light is what lies in it */
 
     /* the railing, and the palms along it */
     var posts = inst(new THREE.BoxGeometry(0.09, 0.9, 0.09), lam(0x22303f), 33);
@@ -595,6 +734,9 @@
     poolA.instanceMatrix.needsUpdate = true; poolB.instanceMatrix.needsUpdate = true;
     poolC.instanceMatrix.needsUpdate = true;
     root.add(post); root.add(lhead); root.add(poolC); root.add(poolB); root.add(poolA);
+
+    /* the water, with the lamps it reflects */
+    waterfront(lp);
 
     /* the ordinary blocks: houses, so the districts are part of a city */
     var hs = [];
@@ -1097,6 +1239,7 @@
       vel.az *= 0.94; vel.el *= 0.94; updateCam();
     }
     if (dt && !reduced && LIFE) stepLife(dt);
+    if (dt && !reduced) stepWater(dt);
     updateCam();
     renderer.render(scene, camera);
     // keep the frame budget: if we are slow, render fewer pixels
