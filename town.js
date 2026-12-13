@@ -381,7 +381,7 @@
   var raycaster, ndc, raf = 0, running = false, lastT = 0;
   var reduced = false, paused = false, hovered = null;
   var cam = { az: 0.55, el: 0.62, dist: 70, target: null };
-  var vel = { az: 0, el: 0 }, idle = 0, pr = 1;
+  var vel = { az: 0, el: 0 }, idle = 0, pr = 1, mobileCap = 1.75;
 
   function lam(c) { return new THREE.MeshLambertMaterial({ color: c }); }
   var EDGE_MAT = null;
@@ -685,19 +685,44 @@
       else return;
       e.preventDefault(); updateCam(); idle = 0;
     });
-    window.addEventListener('resize', function () {
-      if (!renderer) return;
-      camera.aspect = host.clientWidth / host.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(host.clientWidth, host.clientHeight, false);
-      frameTown();
-    });
+    window.addEventListener('resize', function () { syncSize(); });
+    window.addEventListener('orientationchange', function () { setTimeout(function () { syncSize(true); }, 80); });
+    if (window.ResizeObserver) {
+      // fires for any change to the box the canvas lives in, including the ones
+      // that never reach window.resize: zoom, a devtools pane, a font swap.
+      var ro = new ResizeObserver(function () { syncSize(); });
+      ro.observe(host);
+    }
+  }
+
+  /* ---------- keeping the canvas and the camera on the same box ----------
+     Every size change goes through here: the drawing buffer, the camera's
+     aspect and the framing are always derived from the live box in the same
+     breath. If any of them is ever set from a stale number the town renders
+     squashed, so nothing else is allowed to call setSize. */
+  var lastW = 0, lastH = 0, lastDpr = 0, frameNo = 0;
+
+  function syncSize(force) {
+    if (!renderer || !camera || !host) return;
+    var w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;                       // not laid out yet; try again next frame
+    var dpr = window.devicePixelRatio || 1;
+    if (!force && w === lastW && h === lastH && dpr === lastDpr) return;
+    lastW = w; lastH = h; lastDpr = dpr;
+    pr = Math.min(dpr, mobileCap);
+    renderer.setPixelRatio(pr);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    frameTown();
+    renderer.render(scene, camera);
   }
 
   /* ---------- the loop ---------- */
 
   function tick(t) {
     raf = requestAnimationFrame(tick);
+    if (++frameNo % 30 === 0) syncSize();
     var raw = (t - lastT) / 1000; lastT = t;
     var dt = Math.min(raw, 0.05);
     idle += dt;
@@ -731,16 +756,17 @@
     cam.target = new THREE.Vector3();
     _o = new THREE.Object3D();
     reduced = !!(opts && opts.reduced);
-    pr = Math.min(window.devicePixelRatio || 1, opts && opts.mobile ? 1.6 : 1.75);
+    mobileCap = opts && opts.mobile ? 1.6 : 1.75;
+    pr = Math.min(window.devicePixelRatio || 1, mobileCap);
     renderer = new THREE.WebGLRenderer({ antialias: !(opts && opts.mobile), alpha: false, powerPreference: 'high-performance' });
     renderer.setPixelRatio(pr);
-    renderer.setSize(host.clientWidth, host.clientHeight, false);
+    renderer.setSize(host.clientWidth || 1, host.clientHeight || 1, false);
     canvas = renderer.domElement;
     canvas.setAttribute('tabindex', '0');
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', 'The town: seventeen buildings. Drag to turn it, or use the list of buildings below.');
     host.appendChild(canvas);
-    camera = new THREE.PerspectiveCamera(30, host.clientWidth / host.clientHeight, 0.5, 600);
+    camera = new THREE.PerspectiveCamera(30, (host.clientWidth || 1) / (host.clientHeight || 1), 0.5, 600);
     scene = new THREE.Scene();
     scene.background = new THREE.Color(PAL.bg);
     scene.fog = new THREE.Fog(PAL.bg, 120, 300);
@@ -758,9 +784,8 @@
 
     root = new THREE.Group(); scene.add(root);
     ground(); props(); buildings();
-    frameTown();
+    syncSize(true);
     bind();
-    renderer.render(scene, camera);
     start();
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) stop(); else if (!paused) start();
