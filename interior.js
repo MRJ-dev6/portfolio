@@ -28,7 +28,7 @@
   }
   function T(x, y, s, size, fill, ls, anchor, mono, weight) {
     return '<text x="' + n(x) + '" y="' + n(y) + '" font-family="' + (mono ? 'var(--mono)' : 'var(--sans)') +
-      '" font-size="' + size + '" fill="' + fill + '" letter-spacing="' + (ls || 0) + '" text-anchor="' + (anchor || 'start') +
+      '" font-size="' + (size / 10) + 'em" fill="' + fill + '" letter-spacing="' + (ls || 0) + '" text-anchor="' + (anchor || 'start') +
       '" font-weight="' + (weight || 400) + '">' + esc(s) + '</text>';
   }
   function R(x, y, w, h, fill, stroke, sw, rx) {
@@ -140,7 +140,8 @@
     var out = '', n0 = parts.length, gap = 22, lane = 620;
     var sw = Math.min(150, Math.floor((lane - (n0 - 1) * gap) / n0));
     var total = n0 * sw + (n0 - 1) * gap;
-    var x0 = 250 + (lane - total) / 2, y = 396, hh = 132;
+    var narrow = window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
+    var x0 = 250 + (lane - total) / 2, y = 396, hh = narrow ? 76 : 132;
     out += R(120, 170, 760, 560, '#0a1019', '#22303f', 1);
     for (var i = 0; i < 26; i++) out += L(126, 196 + i * 20, 874, 196 + i * 20, '#0f1620', 1);
     out += L(120, 170, 880, 170, '#2f3a24', 1);
@@ -172,7 +173,7 @@
     var lastX = x0 + (n0 - 1) * (sw + gap) + sw / 2;
     out += '<path class="res-path" d="M ' + lastX + ' ' + y + ' L ' + lastX + ' 330 L ' + lx + ' 330 L ' + lx + ' 178" fill="none" stroke="' + LIME + '" stroke-width="1.6" opacity="0.6"/>';
     out += '<path d="M ' + lx + ' 174 l -3 6 l 6 0 z" fill="' + LIME + '"/>';
-    out += T(lastX + 10, 322, 'the result', 9, '#7c8a9c', 0.06);
+    out += T(lastX - 12, 322, 'the result', 9, '#7c8a9c', 0.06, 'end');
     out += T(150, 700, 'the hall · one query at a time', 9, '#3f4b5d', 0.08);
     return { svg: out, hub: [500, 500], vb: '110 118 780 622' };
   }
@@ -286,7 +287,7 @@
     var form = formOf(b), rooms = roomsOf(b);
     var plan = form === 'record' ? planRecord(rooms) : form === 'court' ? planCourt(rooms)
       : form === 'hall' ? planHall(rooms[0].items) : planRoom(rooms);
-    var svg = '<svg class="int-svg" viewBox="' + plan.vb + '" preserveAspectRatio="xMidYMid meet" role="group" aria-label="plan of ' +
+    var svg = '<svg class="int-svg" font-size="10" viewBox="' + plan.vb + '" preserveAspectRatio="xMidYMid meet" role="group" aria-label="plan of ' +
       esc(b.name) + '">' + plan.svg + '</svg>';
     var nav = rooms.map(function (r, i) {
       return '<li><button type="button" data-room="' + i + '" aria-pressed="false"><span class="rn mono">0' + (i + 1) +
@@ -325,7 +326,16 @@
     else if (/^[1-9]$/.test(seg) && +seg <= rooms.length) state.open = +seg - 1;
     var card = root.querySelector('.int-card');
     var planEl = root.querySelector('.int-plan');
+
+    function sizeCard(n) {
+      card.classList.toggle('is-wide', n > 6);
+      requestAnimationFrame(function () {
+        card.classList.toggle('has-more', card.scrollHeight > card.clientHeight + 2);
+      });
+    }
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.innerHTML = state.open < 0 ? cardIndex(rooms, b) : cardRoom(b, rooms, state.open, form);
+    sizeCard(state.open < 0 ? 0 : itemsOf(b, rooms[state.open]).length);
 
     function hubText() {
       var t = root.querySelector('.hub-t');
@@ -345,6 +355,7 @@
       if (i === state.open && rooms.length > 1) i = -1;
       state.open = i;
       card.innerHTML = i < 0 ? cardIndex(rooms, b) : cardRoom(b, rooms, i, form);
+      sizeCard(i < 0 ? 0 : itemsOf(b, rooms[i]).length);
       if (window.history && history.replaceState) {
         history.replaceState(null, '', '#/building/' + b.id + (i < 0 ? '/closed' : '/' + (i + 1)));
       }

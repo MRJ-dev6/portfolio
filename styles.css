@@ -580,6 +580,22 @@ html.on-page .plan-fallback, html.on-page .fallback-note { display: none; }
 .ic-index i { display: block; font-family: var(--mono); font-size: 8px; font-style: normal; color: #5f6d80; margin-top: 3px; }
 .ic-index button:hover b { color: var(--lime); }
 
+/* a room with more items than fit: the shot moves up beside the name and the
+   list runs in two columns, so every item is on screen at once. */
+.int-card.is-wide { flex: 0 0 556px; }
+.int-card.is-wide .ic-thumb { display: block; width: 176px; flex: none; border: 1px solid #2a3644; }
+.int-card.is-wide .ic-thumb img { width: 100%; height: auto; display: block; }
+.int-card.is-wide .ic-thumb figcaption { font-family: var(--mono); font-size: 8px; color: #4b586b; padding: 5px 7px; border-top: 1px solid #1b2431; }
+.int-card.is-wide .ic-shot { display: none; }
+.int-card.is-wide .ic-items { columns: 2; column-gap: 26px; }
+.int-card.is-wide .ic-items li { break-inside: avoid; padding: 6px 0; }
+.int-card.is-wide .ic-items p { font-size: 9px; }
+/* and if a room still runs past the frame, the edge fades so it reads as continuing */
+.int-card.has-more {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), rgba(0, 0, 0, 0.06) 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), rgba(0, 0, 0, 0.06) 100%);
+}
+
 .int-cap { position: absolute; left: 32px; right: 32px; bottom: 18px; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; white-space: nowrap; font-family: var(--mono); font-size: 8.5px; color: #3f4b5d; letter-spacing: 0.06em; }
 .int-cap > span { overflow: hidden; text-overflow: ellipsis; }
 .cap-near { color: #33404f; text-align: right; flex: 0 1 auto; }
@@ -629,6 +645,11 @@ html.on-page .plan-fallback, html.on-page .fallback-note { display: none; }
     padding: 12px 18px 12px;
   }
   .ic-alt { display: none; }
+  .int-svg { font-size: 15px; }
+  .fo { display: none; }
+  .int-card.is-wide { flex: none; }
+  .int-card.is-wide .ic-items { columns: 1; }
+  .int-card.is-wide .ic-thumb { width: 104px; }
   .rm-t, .rm-chip .rm-t { font-size: 26px; }
   .rm-s { font-size: 18px; }
   .hub-t { font-size: 22px; }
